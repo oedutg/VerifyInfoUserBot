@@ -8,6 +8,7 @@ from .rich_ui import answer_menu, edit_menu, editable_menu
 from .db import observe
 from .i18n import language, tr
 from .photo import check_photo
+from .features import L as feature_labels
 from .subscription import subscription_state, settings as sub_settings
 
 router=Router()
@@ -72,7 +73,7 @@ async def ensure_group(pool,bot,cid,lang):
 async def render_group(pool,cid,lang):
     async with pool.acquire() as c:
         active=await c.fetchval("SELECT enabled AND notice_sent FROM groups WHERE chat_id=$1",cid)
-    return tr(lang,"group_settings",status=tr(lang,"status_on" if active else "status_off")),kb((button(lang,"language_button","grp:langs"),))
+    return tr(lang,"group_settings",status=tr(lang,"status_on" if active else "status_off")),kb((button(lang,"language_button","grp:langs"),),(Button(text=feature_labels[lang]["filters"],callback_data="prefs:home",style="primary"),))
 
 @router.message(CommandStart())
 async def start(m,pool,bot):

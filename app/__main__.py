@@ -13,6 +13,8 @@ from .handlers import router
 from .admin import router as admin_router
 from .ping import router as ping_router
 from .outbox import worker as delivery_worker
+from .features import router as features_router
+from .backup import automatic as automatic_backup
 
 log=logging.getLogger(__name__)
 
@@ -30,6 +32,7 @@ async def build(config):
     dp=Dispatcher()
     dp.include_router(admin_router)
     dp.include_router(ping_router)
+    dp.include_router(features_router)
     dp.include_router(router)
     slots=asyncio.Semaphore(config.concurrency)
     app=web.Application(client_max_size=2*1024*1024)
@@ -58,12 +61,14 @@ async def build(config):
     async def lifecycle(application):
         task=asyncio.create_task(expire())
         delivery=asyncio.create_task(delivery_worker(pool,bot))
+        backup=asyncio.create_task(automatic_backup(config))
         try:
             yield
         finally:
             task.cancel()
             delivery.cancel()
-            await asyncio.gather(task,delivery,return_exceptions=True)
+            backup.cancel()
+            await asyncio.gather(task,delivery,backup,return_exceptions=True)
             await bot.session.close()
             await pool.close()
     app.cleanup_ctx.append(lifecycle)

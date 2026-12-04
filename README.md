@@ -2,7 +2,7 @@
 
 Bot de moderação de perfis do Telegram, inspirado no SangMata. Python, Aiogram 3, PostgreSQL e Bot API Local.
 
-## Versão 0.6 — desenvolvimento
+## Versão 0.7 — desenvolvimento
 
 - Adicionar o bot a um grupo inicia a verificação automaticamente, após o aviso de monitoramento. Não há comandos públicos de ativação, pausa ou exclusão.
 - A primeira mensagem comum de uma conta cria uma referência dos campos visíveis (nome, sobrenome e username); observações posteriores registram diferenças. Bots e remetentes anônimos não são monitorados. Não há varredura de membros, coleta de mensagens privadas ou pesquisa global de pessoas.
@@ -80,3 +80,11 @@ Menus privados e administrativos, histórico e configuração do grupo usam send
 Notificações usam o idioma do grupo; histórico pessoal e exportação TXT usam o idioma escolhido pelo titular. Os fusos regionais padrão são America/Sao_Paulo (pt), America/New_York (en) e Europe/Madrid (es), com horário de verão conforme a base IANA. A exibição contém somente a data e a hora local, sem sufixo UTC. Idioma não identifica a localização do usuário. Os timestamps no PostgreSQL permanecem inalterados, inclusive no histórico importado.
 
 O /ping consulta Bot API (getMe sem cache), PostgreSQL e configuração do webhook a cada chamada administrativa, com timeout de cinco segundos por consulta. Exibe latência das consultas, duração do diagnóstico antes do envio, uptime do processo e totais agregados. A fila pendente não comprova falha de entrega; o webhook configurado não comprova entrega de todos os alertas. A última observação indica tempo decorrido desde a atividade registrada mais recente. Não altera registros e não depende de Force Sub.
+
+## v0.7
+
+Comandos /id, /myinfo (privado), /chatinfo, /status, /admins, /stats (administradores do grupo ou dono no privado), /version, /checkadmin (resposta a mensagem no grupo; verifica cargo real, não acusa por semelhança de nome), /backup e /broadcast (dono no privado). /settings tem filtros dos tipos de alerta e adesão explícita a comunicados. Os filtros alteram somente notificações, não o histórico. O broadcast exige confirmação, envia apenas a grupos ativos inscritos e interrompe a tentativa em flood limit; não é uma fila persistente de comunicados. Não envia mensagens privadas em massa.
+
+Fila transacional de avisos: histórico e fila são gravados juntos. O worker respeita exclusões, configurações e remoção de perfis, usa retentativas limitadas e expira avisos após 24h. Erros de envio e totais em /stats. Entrega é pelo menos uma vez em falhas ambíguas (duplicatas podem ocorrer). Não há garantia de entrega de mensagens que o Telegram não enviou ao bot. Atualização cria as novas tabelas automaticamente na inicialização.
+
+/backup cria um arquivo PostgreSQL custom em diretório privado, valida catálogo com pg_restore e informa apenas o nome do arquivo; não envia o banco ao Telegram. BACKUP_INTERVAL_HOURS=24 habilita backup diário; padrão desativado. BACKUP_DIR pode apontar a um volume externo previamente montado e verificado pelo operador; sem isso o backup é local. Não há remoção automática de backups: revisar retenção, espaço e exclusões antes de restaurar. Não há destino externo configurado automaticamente.
