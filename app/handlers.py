@@ -9,6 +9,8 @@ from .db import observe
 from .i18n import language, tr
 from .photo import check_photo
 from .features import L as feature_labels
+from .command_menu import sync_private, sync_group, help_text
+from .config import is_bot_admin
 from .subscription import subscription_state, settings as sub_settings
 
 router=Router()
@@ -80,6 +82,7 @@ async def start(m,pool,bot):
     if not usable(m): return
     lang=await lang_for(pool,m)
     if m.chat.type=="private":
+        await sync_private(bot,m.from_user.id,lang)
         state=await subscription_state(bot,m.from_user.id)
         if state!="allowed":
             text,keys=subscription_screen(lang,state)
@@ -87,7 +90,21 @@ async def start(m,pool,bot):
         await answer_menu(m,home_text(lang),home(lang,(await bot.me()).username))
     elif m.chat.type in {"group","supergroup"}:
         await ensure_group(pool,bot,m.chat.id,lang)
+        await sync_group(bot,m.chat.id,lang)
         await answer_menu(m,tr(lang,"group_help"),kb((Button(text=tr(lang,"private_button"),url=f"https://t.me/{(await bot.me()).username}",style="primary"),)),protect_content=False)
+
+@router.message(Command("help","ajuda","ayuda"))
+async def help_command(m,pool,bot):
+    if not usable(m): return
+    lang=await lang_for(pool,m)
+    username=(await bot.me()).username
+    if m.chat.type=="private":
+        await sync_private(bot,m.from_user.id,lang)
+        await answer_menu(m,help_text(lang,admin=is_bot_admin(m.from_user.id)),add_group_keys(lang,username))
+    elif m.chat.type in {"group","supergroup"}:
+        admin=await group_admin(bot,m.chat.id,m.from_user.id)
+        await answer_menu(m,help_text(lang,group=True,admin=admin),
+            kb((Button(text=tr(lang,"private_button"),url=f"https://t.me/{username}",style="primary"),)),protect_content=False)
 
 @router.message(private,Command("privacy","privacidade"))
 async def privacy(m,pool,config):
@@ -128,6 +145,7 @@ async def group_menu(q,pool,bot):
         lang=action[5:]
         async with pool.acquire() as c:
             await c.execute("UPDATE groups SET lang=$2 WHERE chat_id=$1",m.chat.id,lang)
+        await sync_group(bot,m.chat.id,lang)
         text,keys=tr(lang,"lang_saved"),languages(lang,True)
     elif action=="home":
         text,keys=await render_group(pool,m.chat.id,lang)
@@ -165,7 +183,7 @@ async def menu(q,pool,config,bot):
     await q.answer()
     username=(await bot.me()).username
     # Personal-data access, privacy and language remain available regardless of channel membership.
-    if action in {"home","help","subcheck"} or action.startswith(("erase","request")):
+    if action in {"home","subcheck"} or action.startswith(("erase","request")):
         state=await subscription_state(bot,uid)
         if state!="allowed":
             text,keys=subscription_screen(lang,state)
@@ -190,11 +208,12 @@ async def menu(q,pool,config,bot):
         lang=action[5:]
         async with pool.acquire() as c:
             await c.execute("INSERT INTO user_settings(user_id,lang) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET lang=EXCLUDED.lang",uid,lang)
+        await sync_private(bot,uid,lang)
         text,keys=tr(lang,"lang_saved"),languages(lang)
     elif action=="privacy":
         text,keys=tr(lang,"privacy",days=config.retention_days),privacy_keys(lang)
     elif action=="help":
-        text,keys=tr(lang,"help"),add_group_keys(lang,username)
+        text,keys=help_text(lang,admin=is_bot_admin(uid)),add_group_keys(lang,username)
     elif action=="home" or action.startswith(("erase","request")):
         text,keys=home_text(lang),home(lang,username)
     else: return
@@ -217,7 +236,9 @@ async def membership(event,pool,event_update,bot):
           notice_sent=CASE WHEN groups.enabled=EXCLUDED.enabled THEN groups.notice_sent ELSE false END,
           notice_attempt_at=CASE WHEN groups.enabled=EXCLUDED.enabled THEN groups.notice_attempt_at ELSE 0 END
           WHERE groups.membership_update < EXCLUDED.membership_update""",event.chat.id,lang,present,event_update.update_id)
-    if present: await group_notice(pool,bot,event.chat.id,lang)
+    if present:
+        await group_notice(pool,bot,event.chat.id,lang)
+        await sync_group(bot,event.chat.id,lang)
 
 @router.message(group)
 async def tracker(m,pool,event_update,bot):

@@ -15,6 +15,7 @@ from .ping import router as ping_router
 from .outbox import worker as delivery_worker
 from .features import router as features_router
 from .backup import automatic as automatic_backup
+from .command_menu import bootstrap as sync_commands
 
 log=logging.getLogger(__name__)
 
@@ -63,13 +64,15 @@ async def build(config):
         task=asyncio.create_task(expire())
         delivery=asyncio.create_task(delivery_worker(pool,bot))
         backup=asyncio.create_task(automatic_backup(config))
+        menus=asyncio.create_task(sync_commands(bot,pool))
         try:
             yield
         finally:
             task.cancel()
             delivery.cancel()
             backup.cancel()
-            await asyncio.gather(task,delivery,backup,return_exceptions=True)
+            menus.cancel()
+            await asyncio.gather(task,delivery,backup,menus,return_exceptions=True)
             await bot.session.close()
             await pool.close()
     app.cleanup_ctx.append(lifecycle)

@@ -90,3 +90,7 @@ Fila transacional de avisos: histórico e fila são gravados juntos. O worker re
 /backup cria um arquivo PostgreSQL custom em diretório privado, valida catálogo com pg_restore e informa apenas o nome do arquivo; não envia o banco ao Telegram. BACKUP_INTERVAL_HOURS=24 habilita backup diário; padrão desativado. BACKUP_DIR pode apontar a um volume externo previamente montado e verificado pelo operador; sem isso o backup é local. Não há remoção automática de backups: revisar retenção, espaço e exclusões antes de restaurar. Não há destino externo configurado automaticamente.
 
 /ping também exibe quantidade de alertas na fila, entregues, falhas, retentativas e tempo médio de envio confirmado. /admins limita a exibição aos primeiros 20 administradores não anônimos. O comando /checkadmin confirma apenas o cargo real de quem enviou a mensagem respondida; não realiza classificação automática de suspeitos por nome.
+
+## Menu nativo de comandos
+
+O bot registra comandos com setMyCommands ao iniciar, em português, inglês e espanhol, com escopos separados para privado, grupos e administradores. Preferências salvas de idioma são reaplicadas aos escopos de cada chat e atualizadas na troca de idioma. /help e o botão Como funciona usam o mesmo catálogo; ajuda disponível sem Force Sub. Os nomes dos comandos são estáveis, as descrições são traduzidas. Comandos internos aparecem apenas nos escopos pertinentes e continuam protegidos nos handlers. A sincronização inicial pode levar algum tempo e o cliente Telegram pode manter cache temporário.
