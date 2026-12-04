@@ -50,7 +50,11 @@ async def create_backup(config):
 async def automatic(config):
     import logging
     log=logging.getLogger(__name__)
-    hours=float(os.getenv("BACKUP_INTERVAL_HOURS","0"))
+    try:
+        hours=float(os.getenv("BACKUP_INTERVAL_HOURS","0"))
+    except ValueError:
+        log.warning("Invalid BACKUP_INTERVAL_HOURS")
+        return
     if hours<=0: return
     hours=max(1,hours)
     while True:

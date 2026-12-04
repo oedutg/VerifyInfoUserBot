@@ -55,6 +55,7 @@ async def build(config):
             try:
                 async with pool.acquire() as c:
                     await c.execute("DELETE FROM admin_actions WHERE expires_at<=now()")
+                    await c.execute("DELETE FROM alert_outbox WHERE created_at < now()-interval '1 day'")
             except Exception:
                 log.exception("Expired confirmation cleanup failed")
             await asyncio.sleep(3600)

@@ -48,7 +48,12 @@ async def database(pool, uid):
             (SELECT count(*) FROM changes) AS changes,
             (SELECT count(*) FROM legacy_profiles) AS legacy_profiles,
             (SELECT count(*) FROM legacy_changes) AS legacy_changes,
-            (SELECT max(seen_at) FROM profiles) AS last_seen
+            (SELECT max(seen_at) FROM profiles) AS last_seen,
+            (SELECT count(*) FROM alert_outbox) AS alert_queue,
+            (SELECT total FROM delivery_metrics WHERE name='sent') AS sent,
+            (SELECT total FROM delivery_metrics WHERE name='failed') AS failed,
+            (SELECT total FROM delivery_metrics WHERE name='retries') AS retries,
+            (SELECT total FROM delivery_metrics WHERE name='sent_ms') AS sent_ms
         """, uid)
         return dict(row)
 
@@ -87,6 +92,11 @@ def render(lang, api, db, webhook, expected_url, elapsed, uptime):
                       f"📦 <b>{old_profiles}:</b> {r['legacy_profiles']}",
                       f"🗃 <b>{old_changes}:</b> {r['legacy_changes']}",
                       f"📡 <b>{last_seen}:</b> {seen}"])
+        queue_labels={"pt":("Fila de alertas","Entregues","Falhas","Retentativas","Tempo médio de envio"),"en":("Alert queue","Delivered","Failures","Retries","Mean send time"),"es":("Cola de alertas","Entregadas","Fallos","Reintentos","Tiempo medio de envío")}[language(lang)]
+        for label,key in zip(queue_labels,("alert_queue","sent","failed","retries")):
+            lines.append(f"▫️ <b>{label}:</b> {r.get(key) or 0}")
+        if r.get("sent"):
+            lines.append(f"▫️ <b>{queue_labels[4]}:</b> {round((r.get('sent_ms') or 0)/r['sent'])} ms")
     return "\n".join(lines)
 
 @router.message(Command("ping"))

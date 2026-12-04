@@ -142,7 +142,7 @@ async def info(m,pool,bot,command):
             admins=await bot.get_chat_administrators(m.chat.id)
         except TelegramAPIError: return await m.answer(l["error"])
         lines=[title(l["admins"])]
-        for a in admins[:50]:
+        for a in [a for a in admins if not a.is_anonymous][:20]:
             if not a.is_anonymous:
                 lines.append("• "+escape(a.user.full_name)+(" (@"+escape(a.user.username)+")" if a.user.username else ""))
         return await answer_menu(m,"\n".join(lines))
@@ -190,7 +190,9 @@ async def broadcast_confirm(q,pool,bot):
     m=q.message
     if not isinstance(m,Message) or m.chat.type!="private" or m.chat.id!=q.from_user.id or not is_bot_admin(q.from_user.id):
         return await q.answer()
-    _,action,nonce=q.data.split(":",2)
+    parts=q.data.split(":",2)
+    if len(parts)!=3: return await q.answer()
+    _,action,nonce=parts
     draft=BROADCASTS.get(nonce)
     lang=language(q.from_user.language_code)
     l=L[lang]

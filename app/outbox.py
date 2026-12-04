@@ -19,9 +19,9 @@ async def enqueue(c,chat_id,uid,first_name,changes,when):
         await c.execute("""INSERT INTO alert_outbox(chat_id,user_id,first_name,observed_at,payload)
             VALUES($1,$2,$3,$4,$5::jsonb)""",chat_id,uid,first_name,when,json.dumps(changes,ensure_ascii=False))
 
-async def metric(c,name):
-    await c.execute("""INSERT INTO delivery_metrics(name,total) VALUES($1,1)
-        ON CONFLICT(name) DO UPDATE SET total=delivery_metrics.total+1""",name)
+async def metric(c,name,amount=1):
+    await c.execute("""INSERT INTO delivery_metrics(name,total) VALUES($1,$2)
+        ON CONFLICT(name) DO UPDATE SET total=delivery_metrics.total+EXCLUDED.total""",name,amount)
 
 async def send(bot,row,lang,changes):
     args=(lang,row["first_name"],row["user_id"],changes,row["observed_at"])
@@ -37,12 +37,10 @@ async def send(bot,row,lang,changes):
 
 async def deliver_one(pool,bot):
     async with pool.acquire() as c,c.transaction():
-        # Expire before looking up candidates; old notices are never replayed indefinitely.
-        await c.execute("DELETE FROM alert_outbox WHERE created_at < now()-interval '1 day'")
         candidate=await c.fetchrow("""SELECT id,chat_id,user_id FROM alert_outbox a
-            WHERE due_at<=now() AND NOT EXISTS (
+            WHERE due_at<=now() AND created_at>=now()-interval '1 day' AND NOT EXISTS (
                 SELECT 1 FROM alert_outbox earlier WHERE earlier.chat_id=a.chat_id
-                AND earlier.user_id=a.user_id AND earlier.id<a.id)
+                AND earlier.user_id=a.user_id AND earlier.id<a.id AND earlier.created_at>=now()-interval '1 day')
             ORDER BY due_at,id LIMIT 1""")
         if not candidate:
             return False
@@ -60,6 +58,7 @@ async def deliver_one(pool,bot):
             await c.execute("DELETE FROM alert_outbox WHERE id=$1",row["id"])
             await metric(c,"cancelled")
             return True
+        started=time.monotonic()
         try:
             await asyncio.wait_for(send(bot,row,group["lang"],changes),timeout=10)
         except TelegramRetryAfter as exc:
@@ -79,6 +78,7 @@ async def deliver_one(pool,bot):
         else:
             await c.execute("DELETE FROM alert_outbox WHERE id=$1",row["id"])
             await metric(c,"sent")
+            await metric(c,"sent_ms",round((time.monotonic()-started)*1000))
         return True
 
 async def worker(pool,bot):
