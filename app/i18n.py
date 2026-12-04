@@ -63,7 +63,12 @@ MESSAGES = {
         "sub_required": "🔒 <b>Inscrição necessária</b>\n\nPara acessar o menu do VerifyInfoUserBot, entre no nosso canal de informações e acompanhe as novidades, atualizações e avisos importantes.\n\nApós entrar, toque em <b>Verificar inscrição</b>.",
         "sub_error": "⚠️ <b>Verificação indisponível</b>\n\nNão foi possível consultar sua inscrição neste momento. Tente novamente em instantes.",
         "sub_join": "📢 Entrar no canal",
-        "sub_check": "✅ Verificar inscrição"
+        "sub_check": "✅ Verificar inscrição",
+        "alert_user": "👤 Usuário:",
+        "alert_id": "🆔 ID:",
+        "alert_changed": "Alterações detectadas:",
+        "alert_before": "Anterior:",
+        "alert_after": "Atual:"
     },
     "en": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nA moderation tool that observes name and username changes in Telegram groups.\n\nAdd the bot to a group to start automatically. View your records in your personal history.",
@@ -129,7 +134,12 @@ MESSAGES = {
         "sub_required": "🔒 <b>Subscription required</b>\n\nJoin our information channel to access the VerifyInfoUserBot menu and follow news, updates and important announcements.\n\nAfter joining, tap <b>Verify subscription</b>.",
         "sub_error": "⚠️ <b>Verification unavailable</b>\n\nWe could not verify your membership right now. Try again shortly.",
         "sub_join": "📢 Join channel",
-        "sub_check": "✅ Verify subscription"
+        "sub_check": "✅ Verify subscription",
+        "alert_user": "👤 User:",
+        "alert_id": "🆔 ID:",
+        "alert_changed": "Detected changes:",
+        "alert_before": "Previous:",
+        "alert_after": "Current:"
     },
     "es": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nHerramienta de moderación que observa cambios de nombres y usuarios en grupos de Telegram.\n\nAñade el bot a un grupo para iniciar automáticamente. Consulta tus registros en tu historial personal.",
@@ -195,7 +205,12 @@ MESSAGES = {
         "sub_required": "🔒 <b>Suscripción necesaria</b>\n\nÚnete al canal de información para acceder al menú de VerifyInfoUserBot y seguir las novedades, actualizaciones y avisos importantes.\n\nDespués, pulsa <b>Verificar suscripción</b>.",
         "sub_error": "⚠️ <b>Verificación no disponible</b>\n\nNo pudimos consultar tu suscripción en este momento. Inténtalo de nuevo en breve.",
         "sub_join": "📢 Unirse al canal",
-        "sub_check": "✅ Verificar suscripción"
+        "sub_check": "✅ Verificar suscripción",
+        "alert_user": "👤 Usuario:",
+        "alert_id": "🆔 ID:",
+        "alert_changed": "Cambios detectados:",
+        "alert_before": "Anterior:",
+        "alert_after": "Actual:"
     }
 }
 

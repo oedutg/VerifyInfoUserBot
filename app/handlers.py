@@ -1,4 +1,3 @@
-from html import escape
 import time
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
@@ -6,8 +5,9 @@ from aiogram.types import Message, InlineKeyboardButton as Button
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from .ui import kb, button, home, home_text, page, export_history, privacy_keys, back, add_group_keys
 from .db import observe
-from .i18n import language, tr, display_value
+from .i18n import language, tr
 from .photo import check_photo
+from .notifications import change_text
 from .subscription import subscription_state, settings as sub_settings
 
 router=Router()
@@ -228,11 +228,8 @@ async def tracker(m,pool,event_update,bot):
     result=await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
     if result:
         lang,changes=result
-        lines=[f"🔔 <b>{tr(lang,'change')}</b>",f"👤 {escape(m.from_user.full_name)}",""]
-        for field,old,new in changes:
-            lines.extend([f"<b>{tr(lang,field)}</b>",f"↳ {tr(lang,'before')}: {escape(old or '—')}",f"↳ {tr(lang,'after')}: {escape(new or '—')}",""])
-        await m.answer("\n".join(lines),parse_mode="HTML",protect_content=True)
+        await m.answer(change_text(lang,m.from_user.first_name,m.from_user.id,changes,m.date),parse_mode="HTML",protect_content=True)
     photo=await check_photo(pool,bot,m.chat.id,m.from_user.id)
     if photo:
         lang,old,new=photo
-        await m.answer(f"🔔 <b>{tr(lang,'change')}</b>\n👤 {escape(m.from_user.full_name)}\n\n<b>{tr(lang,'photo')}</b>\n↳ {tr(lang,'before')}: {escape(display_value(lang,'photo',old))}\n↳ {tr(lang,'after')}: {escape(display_value(lang,'photo',new))}",parse_mode="HTML",protect_content=True)
+        await m.answer(change_text(lang,m.from_user.first_name,m.from_user.id,[("photo",old,new)],m.date),parse_mode="HTML",protect_content=True)

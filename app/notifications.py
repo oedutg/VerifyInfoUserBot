@@ -1,0 +1,28 @@
+"""Legacy-inspired group alert layout, with safe HTML and localized labels."""
+from datetime import timezone
+from html import escape
+from .i18n import language, tr, display_value
+
+def format_alert_date(when,lang):
+    date=when.astimezone(timezone.utc)
+    return date.strftime("%m/%d/%Y %H:%M:%S UTC" if language(lang)=="en" else "%d/%m/%Y %H:%M:%S UTC")
+
+def change_text(lang,first_name,user_id,changes,when):
+    date=format_alert_date(when,lang)
+    sections=[
+        f"🚨 <b>{tr(lang,'change')}</b>",
+        f"{tr(lang,'alert_user')} <b>{escape(first_name or '—')}</b>\n{tr(lang,'alert_id')} <code>{int(user_id)}</code>",
+        f"<b>{tr(lang,'alert_changed')}</b>",
+    ]
+    for field,old,new in changes:
+        before=display_value(lang,field,old)
+        after=display_value(lang,field,new)
+        if field=="photo" and old=="present" and new=="updated":
+            before="📷"
+        sections.append(
+            f"🖊 <b>{escape(tr(lang,field))}</b>\n"
+            f"🕒 {date}\n"
+            f"{tr(lang,'alert_before')} {escape(before)}\n"
+            f"{tr(lang,'alert_after')} {escape(after)}"
+        )
+    return "\n\n".join(sections)
