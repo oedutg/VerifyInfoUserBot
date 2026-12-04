@@ -68,11 +68,15 @@ async def command(args,config):
     else:
         bot=bot_for(config)
         try:
+            if args.command=="status":
+                info=await bot.get_webhook_info()
+                print("Webhook:",info.url,"Pending:",info.pending_update_count,"Connections:",info.max_connections)
+                return
             ok=await bot.set_webhook(
                 f"http://127.0.0.1:{config.port}/webhook",
                 max_connections=config.webhook_connections,
                 secret_token=config.secret,
-                allowed_updates=["message","my_chat_member"],
+                allowed_updates=["message","my_chat_member","callback_query"],
                 drop_pending_updates=False)
             print("Webhook registered:",ok)
         finally:
@@ -80,7 +84,7 @@ async def command(args,config):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("command",choices=["serve","check-db","activate"])
+    parser.add_argument("command",choices=["serve","check-db","activate","status"])
     parser.add_argument("--confirm",action="store_true")
     args=parser.parse_args()
     if args.command=="activate" and not args.confirm:

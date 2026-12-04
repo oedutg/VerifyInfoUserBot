@@ -24,7 +24,7 @@ def values(user):
 async def observe(pool, chat_id, user, update_id, observed_at):
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock($1)", user.id)
-        group = await conn.fetchrow("SELECT enabled,lang FROM groups WHERE chat_id=$1 FOR SHARE", chat_id)
+        group = await conn.fetchrow("SELECT enabled,lang,alerts FROM groups WHERE chat_id=$1 FOR SHARE", chat_id)
         if not group or not group["enabled"]:
             return None
         row = await conn.fetchrow("SELECT * FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE", chat_id, user.id)
@@ -34,7 +34,7 @@ async def observe(pool, chat_id, user, update_id, observed_at):
         current = values(user)
         changes = [(field, row[field], val) for field, val in zip(fields, current) if row[field] != val]
         now = int(time.time())
-        alert = bool(changes) and now - row["last_alert"] >= 300
+        alert = group['alerts'] and bool(changes) and now - row["last_alert"] >= 300
         await conn.execute(
             """UPDATE profiles SET first_name=$3,last_name=$4,username=$5,
             seen_at=$6,last_update=$7,last_alert=CASE WHEN $8 THEN $9 ELSE last_alert END

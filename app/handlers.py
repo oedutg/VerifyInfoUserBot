@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile
+from aiogram.types import BufferedInputFile, Message, InlineKeyboardButton as Button
+from .ui import kb, button, home, page, export_history
 from aiogram.exceptions import TelegramAPIError
 from .db import observe, values
 from .i18n import language, tr
@@ -14,7 +15,8 @@ def usable(message):
 
 async def lang_for(pool, m):
     if m.chat.type == "private":
-        return language(m.from_user.language_code)
+        async with pool.acquire() as c:
+            return await c.fetchval("SELECT lang FROM user_settings WHERE user_id=$1",m.from_user.id) or language(m.from_user.language_code)
     async with pool.acquire() as c:
         return await c.fetchval("SELECT lang FROM groups WHERE chat_id=$1", m.chat.id) or language(m.from_user.language_code)
 
@@ -27,12 +29,39 @@ async def admin(m, bot):
 @router.message(CommandStart())
 async def start(m, pool):
     if usable(m):
-        await m.answer(tr(await lang_for(pool,m), "help"))
+        lang=await lang_for(pool,m)
+        if m.chat.type=="private":
+            await m.answer(tr(lang,"home")+"\n\n"+tr(lang,"help"),reply_markup=home(lang))
+        else:
+            await m.answer(tr(lang,"help"))
 
 @router.message(Command("privacy", "privacidade"))
 async def privacy(m, pool, config):
     if usable(m):
         await m.answer(tr(await lang_for(pool,m), "privacy", days=config.retention_days))
+
+@router.message(F.chat.type=="private", Command("lang","idioma"))
+async def private_language(m,pool):
+    if not usable(m): return
+    await m.answer(tr(await lang_for(pool,m),"language_button"),reply_markup=languages())
+
+def languages():
+    return kb((Button(text="🇧🇷 Português",callback_data="ui:lang:pt"),),
+              (Button(text="🇬🇧 English",callback_data="ui:lang:en"),),
+              (Button(text="🇪🇸 Español",callback_data="ui:lang:es"),))
+
+@router.message(group, Command("settings","config","configuracoes","alerts","alertas"))
+async def settings(m,bot,pool):
+    if not usable(m): return
+    lang=await lang_for(pool,m)
+    if not await admin(m,bot): return await m.answer(tr(lang,"admin"))
+    parts=m.text.split(maxsplit=1)
+    if parts[0].split("@")[0] in {"/alerts","/alertas"} and len(parts)==2 and parts[1].lower() in {"on","off"}:
+        async with pool.acquire() as c:
+            await c.execute("INSERT INTO groups(chat_id,lang,alerts) VALUES($1,$2,$3) ON CONFLICT(chat_id) DO UPDATE SET alerts=EXCLUDED.alerts",m.chat.id,lang,parts[1].lower()=="on")
+    async with pool.acquire() as c:
+        row=await c.fetchrow("SELECT enabled,alerts FROM groups WHERE chat_id=$1",m.chat.id)
+    await m.answer("\n".join([tr(lang,"settings"),tr(lang,"status_on" if row and row["enabled"] else "status_off"),tr(lang,"alerts_off" if row and not row["alerts"] else "alerts_on"),"/monitor on | off","/alerts on | off","/lang pt | en | es"]))
 
 @router.message(group, Command("monitor", "lang", "idioma"))
 async def configure(m, bot, pool):
@@ -89,6 +118,7 @@ async def forget(m,pool):
     async with pool.acquire() as c,c.transaction():
         await c.execute("SELECT pg_advisory_xact_lock($1)",m.from_user.id)
         await c.execute("DELETE FROM profiles WHERE user_id=$1",m.from_user.id)
+        await c.execute("DELETE FROM user_settings WHERE user_id=$1",m.from_user.id)
     await m.answer(tr(lang,"forgotten"))
 
 @router.message(Command("history","historico","export","exportar"))
@@ -98,22 +128,64 @@ async def history(m,pool):
     lang=await lang_for(pool,m)
     if m.chat.type!="private":
         return await m.answer(tr(lang,"private"))
-    export=m.text.split()[0].split("@")[0] in {"/export","/exportar"}
+    if m.text.split()[0].split("@")[0] in {"/export","/exportar"}:
+        document=await export_history(pool,m.from_user.id,lang)
+        if document: await m.answer_document(document,protect_content=True)
+        else: await m.answer(tr(lang,"empty"))
+    else:
+        text,keys=await page(pool,m.from_user.id,lang,0)
+        await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
+
+@router.callback_query(F.data.startswith("ui:"))
+async def menu(q,pool,config):
+    m=q.message
+    if not isinstance(m,Message) or m.chat.type!="private" or m.chat.id!=q.from_user.id:
+        return await q.answer()
+    uid=q.from_user.id
     async with pool.acquire() as c:
-        rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT $2",m.from_user.id,5000 if export else 20)
-    if not rows:
-        return await m.answer(tr(lang,"empty"))
-    blocks=[f"{tr(lang,r['field'])} · {datetime.fromtimestamp(r['observed_at'],timezone.utc):%Y-%m-%d %H:%M UTC}\n{r['before_value'] or '—'} → {r['after_value'] or '—'}" for r in rows]
-    if export:
-        return await m.answer_document(BufferedInputFile("\n\n".join(blocks).encode(),filename="history.txt"),protect_content=True)
-    for block in blocks:
-        await m.answer(block,protect_content=True)
+        lang=await c.fetchval("SELECT lang FROM user_settings WHERE user_id=$1",uid) or language(q.from_user.language_code)
+    action=q.data[3:]
+    await q.answer()
+    if action.startswith("h:") and action[2:].isdigit():
+        text,keys=await page(pool,uid,lang,int(action[2:]))
+    elif action=="export":
+        document=await export_history(pool,uid,lang)
+        if document: await m.answer_document(document,protect_content=True)
+        else: await m.answer(tr(lang,"empty"))
+        return
+    elif action=="langs":
+        text,keys=tr(lang,"language_button"),languages()
+    elif action.startswith("lang:") and action[5:] in {"pt","en","es"}:
+        lang=action[5:]
+        async with pool.acquire() as c:
+            await c.execute("INSERT INTO user_settings(user_id,lang) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET lang=EXCLUDED.lang",uid,lang)
+        text,keys=tr(lang,"home"),home(lang)
+    elif action=="privacy":
+        text,keys=tr(lang,"privacy",days=config.retention_days),kb((button(lang,"home_button","ui:home"),))
+    elif action=="erase":
+        text,keys=tr(lang,"confirm"),kb((button(lang,"yes","ui:erase:yes"),button(lang,"cancel","ui:home")))
+    elif action=="erase:yes":
+        async with pool.acquire() as c,c.transaction():
+            await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
+            await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
+            await c.execute("DELETE FROM user_settings WHERE user_id=$1",uid)
+        text,keys=tr(lang,"forgotten"),home(lang)
+    elif action=="home":
+        text,keys=tr(lang,"home"),home(lang)
+    else: return
+    from aiogram.exceptions import TelegramBadRequest
+    try:
+        await m.edit_text(text,parse_mode="HTML" if action.startswith("h:") else None,reply_markup=keys)
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e).lower(): raise
 
 @router.my_chat_member()
 async def membership(event,pool):
     if event.chat.type in {"group","supergroup"} and event.new_chat_member.status in {"left","kicked"}:
         async with pool.acquire() as c:
             await c.execute("DELETE FROM groups WHERE chat_id=$1",event.chat.id)
+    elif event.chat.type in {"group","supergroup"} and event.old_chat_member.status in {"left","kicked"}:
+        await event.bot.send_message(event.chat.id,tr(language(event.from_user.language_code),"added"))
 
 @router.message(group)
 async def tracker(m,pool,event_update):

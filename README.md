@@ -2,7 +2,7 @@
 
 Bot de moderação de perfis do Telegram, inspirado no SangMata, para hospedagem própria. Implementação independente em Python com Aiogram 3, PostgreSQL e Telegram Bot API Local.
 
-## Primeira versão (0.1 — desenvolvimento)
+## Versão 0.2 — desenvolvimento
 
 - Registra mudanças de nome, sobrenome e username observadas em mensagens de grupos habilitados.
 - Participação voluntária por grupo; /monitor on não inscreve membros automaticamente.
@@ -57,6 +57,10 @@ O webhook usa 200 conexões por padrão, pool PostgreSQL de 10 e concorrência d
 | /privacy ou /privacidade | Informações sobre privacidade |
 
 Para observar mensagens comuns, adicione o bot como administrador ou desative o modo de privacidade no BotFather, respeitando as permissões do grupo. As alterações são observadas quando o usuário envia mensagens; não são notificações instantâneas de alteração de perfil.
+
+## Interface 0.2
+
+Menu privado com botões, histórico paginado, seleção de idioma persistente, confirmação de exclusão e configurações administrativas via /settings e /alerts on|off. Use python -m app status para consultar o webhook. Após atualizar, reinicie o processo Python e execute python -m app activate --confirm para incluir callback_query nos updates autorizados. Não é necessário reiniciar a Bot API local.
 
 ## Em desenvolvimento
 

@@ -27,3 +27,10 @@ CREATE TABLE IF NOT EXISTS changes (
 CREATE INDEX IF NOT EXISTS changes_owner ON changes(user_id, observed_at DESC);
 CREATE INDEX IF NOT EXISTS changes_expiry ON changes(observed_at);
 CREATE INDEX IF NOT EXISTS profiles_owner ON profiles(user_id);
+
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS alerts boolean NOT NULL DEFAULT true;
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id bigint PRIMARY KEY,
+    lang text NOT NULL CHECK (lang IN ('pt','en','es'))
+);
+CREATE INDEX IF NOT EXISTS changes_owner_page ON changes(user_id,observed_at DESC,id DESC);

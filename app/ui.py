@@ -1,0 +1,48 @@
+from datetime import datetime, timezone
+from html import escape
+import os
+from aiogram.types import InlineKeyboardButton as Button, InlineKeyboardMarkup, WebAppInfo, BufferedInputFile
+from .i18n import tr
+
+PAGE_SIZE = 5
+
+def kb(*rows):
+    return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows])
+
+def button(lang, label, data):
+    return Button(text=tr(lang,label),callback_data=data)
+
+def home(lang):
+    rows=[(button(lang,"history_button","ui:h:0"),button(lang,"export_button","ui:export")),
+          (button(lang,"language_button","ui:langs"),button(lang,"privacy_button","ui:privacy")),
+          (button(lang,"erase_button","ui:erase"),)]
+    url=os.getenv("MINI_APP_URL","")
+    if url.startswith("https://"):
+        rows.append((Button(text=tr(lang,"mini"),web_app=WebAppInfo(url=url)),))
+    return kb(*rows)
+
+def history_line(lang,r):
+    date=datetime.fromtimestamp(r["observed_at"],timezone.utc).strftime("%d/%m/%Y, %H:%M:%S UTC")
+    return (f"🖊 <b>{escape(tr(lang,r['field']))}</b> · {date}\n"
+            f"⬅️ <b>{tr(lang,'before')}:</b> {escape(r['before_value'] or '—')}\n"
+            f"➡️ <b>{tr(lang,'after')}:</b> {escape(r['after_value'] or '—')}")
+
+async def page(pool, uid, lang, number):
+    number=max(0,min(number,10000))
+    async with pool.acquire() as c:
+        rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT $2 OFFSET $3",uid,PAGE_SIZE+1,number*PAGE_SIZE)
+    nav=[]
+    if number: nav.append(button(lang,"prev",f"ui:h:{number-1}"))
+    if len(rows)>PAGE_SIZE: nav.append(button(lang,"next",f"ui:h:{number+1}"))
+    keys=[tuple(nav)] if nav else []
+    keys.append((button(lang,"export_button","ui:export"),button(lang,"home_button","ui:home")))
+    title=f"<b>{tr(lang,'history_button')}</b> · {tr(lang,'page',page=number+1)}"
+    text=title+"\n\n"+("\n\n".join(history_line(lang,r) for r in rows[:PAGE_SIZE]) if rows else tr(lang,"empty"))
+    return text,kb(*keys)
+
+async def export_history(pool,uid,lang):
+    async with pool.acquire() as c:
+        rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT 5000",uid)
+    if not rows: return None
+    blocks=[f"{tr(lang,r['field'])} · {datetime.fromtimestamp(r['observed_at'],timezone.utc):%Y-%m-%d %H:%M UTC}\n{tr(lang,'before')}: {r['before_value'] or '—'}\n{tr(lang,'after')}: {r['after_value'] or '—'}" for r in rows]
+    return BufferedInputFile("\n\n".join(blocks).encode(),filename="history.txt")
