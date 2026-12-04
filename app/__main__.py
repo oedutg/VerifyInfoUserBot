@@ -11,6 +11,7 @@ from .config import Config
 from .db import connect
 from .handlers import router
 from .admin import router as admin_router
+from .ping import router as ping_router
 
 log=logging.getLogger(__name__)
 
@@ -27,6 +28,7 @@ async def build(config):
     bot=bot_for(config)
     dp=Dispatcher()
     dp.include_router(admin_router)
+    dp.include_router(ping_router)
     dp.include_router(router)
     slots=asyncio.Semaphore(config.concurrency)
     app=web.Application(client_max_size=2*1024*1024)

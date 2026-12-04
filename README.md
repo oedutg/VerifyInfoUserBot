@@ -45,6 +45,7 @@ Verifique /health em 127.0.0.1:8080. Em uma instalação nova ou migração coor
 | /privacidade ou /privacy | Política de dados |
 | /settings | Idioma dos alertas (administradores do grupo) |
 | /admin | Painel privado dos responsáveis |
+| /ping | Resposta simples pública; diagnóstico completo somente para ADMIN_IDS no privado |
 | /admin apagar ID | Exclusão administrativa confirmada |
 
 O bot precisa receber mensagens comuns: use permissões administrativas adequadas ou configure o modo de privacidade no BotFather. A verificação é baseada em observações, não em eventos instantâneos de alteração do perfil. Remover o bot de um grupo interrompe novas observações, sem apagar registros.
@@ -77,3 +78,5 @@ Menus privados e administrativos, histórico e configuração do grupo usam send
 ## Horários
 
 Notificações usam o idioma do grupo; histórico pessoal e exportação TXT usam o idioma escolhido pelo titular. Os fusos regionais padrão são America/Sao_Paulo (pt), America/New_York (en) e Europe/Madrid (es), com horário de verão conforme a base IANA. A exibição contém somente a data e a hora local, sem sufixo UTC. Idioma não identifica a localização do usuário. Os timestamps no PostgreSQL permanecem inalterados, inclusive no histórico importado.
+
+O /ping consulta Bot API (getMe sem cache), PostgreSQL e configuração do webhook a cada chamada administrativa, com timeout de cinco segundos por consulta. Exibe latência das consultas, duração do diagnóstico antes do envio, uptime do processo e totais agregados. A fila pendente não comprova falha de entrega; o webhook configurado não comprova entrega de todos os alertas. A última observação indica tempo decorrido desde a atividade registrada mais recente. Não altera registros e não depende de Force Sub.
