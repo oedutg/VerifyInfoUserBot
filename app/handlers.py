@@ -1,4 +1,5 @@
 import time
+import logging
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, InlineKeyboardButton as Button
@@ -13,6 +14,7 @@ from .command_menu import sync_private, sync_group, help_text
 from .config import is_bot_admin
 from .subscription import subscription_state, settings as sub_settings
 
+log=logging.getLogger(__name__)
 router=Router()
 group=F.chat.type.in_({"group","supergroup"})
 private=F.chat.type=="private"
@@ -54,16 +56,19 @@ async def group_notice(pool,bot,cid,lang):
     async with pool.acquire() as c:
         row=await c.fetchrow("""UPDATE groups SET notice_attempt_at=$2
           WHERE chat_id=$1 AND enabled AND NOT notice_sent AND notice_attempt_at <= $2-60
-          RETURNING lang,membership_update""",cid,int(time.time()))
+          RETURNING lang,notice_generation,notice_attempt_at""",cid,int(time.time()))
     if not row: return
     try:
         username=(await bot.me()).username
         await bot.send_message(cid,tr(row["lang"],"added"),parse_mode="HTML",
           reply_markup=kb((Button(text=tr(row["lang"],"private_button"),url=f"https://t.me/{username}"),)))
-    except TelegramAPIError:
+    except TelegramAPIError as exc:
+        log.warning("Monitoring notice failed: %s",type(exc).__name__)
         return
     async with pool.acquire() as c:
-        await c.execute("UPDATE groups SET notice_sent=true WHERE chat_id=$1 AND enabled AND membership_update=$2",cid,row["membership_update"])
+        await c.execute("""UPDATE groups SET notice_sent=true
+          WHERE chat_id=$1 AND enabled AND notice_generation=$2 AND notice_attempt_at=$3""",
+          cid,row["notice_generation"],row["notice_attempt_at"])
 
 async def ensure_group(pool,bot,cid,lang):
     async with pool.acquire() as c:
@@ -234,6 +239,7 @@ async def membership(event,pool,event_update,bot):
           VALUES($1,$2,$3,$4) ON CONFLICT(chat_id) DO UPDATE SET
           enabled=EXCLUDED.enabled,membership_update=EXCLUDED.membership_update,
           notice_sent=CASE WHEN groups.enabled=EXCLUDED.enabled THEN groups.notice_sent ELSE false END,
+          notice_generation=groups.notice_generation+CASE WHEN groups.enabled<>EXCLUDED.enabled THEN 1 ELSE 0 END,
           notice_attempt_at=CASE WHEN groups.enabled=EXCLUDED.enabled THEN groups.notice_attempt_at ELSE 0 END
           WHERE groups.membership_update < EXCLUDED.membership_update""",event.chat.id,lang,present,event_update.update_id)
     if present:

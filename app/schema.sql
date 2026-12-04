@@ -142,3 +142,6 @@ WITH first_run AS (
 )
 UPDATE groups SET notice_sent=false,notice_attempt_at=0
 WHERE enabled AND notice_sent AND EXISTS (SELECT 1 FROM first_run);
+
+-- A membership generation changes only on join/leave, never on promotion.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS notice_generation bigint NOT NULL DEFAULT 0;
