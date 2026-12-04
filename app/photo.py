@@ -1,5 +1,6 @@
 import hashlib
 import time
+from .outbox import enqueue
 from aiogram.exceptions import TelegramAPIError
 
 async def set_photo(pool,chat_id,uid,enabled):
@@ -32,10 +33,10 @@ async def check_photo(pool,bot,chat_id,uid):
         fingerprint=""
     async with pool.acquire() as c,c.transaction():
         await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
-        group=await c.fetchrow("SELECT enabled,alerts,lang,notice_sent FROM groups WHERE chat_id=$1 FOR SHARE",chat_id)
+        group=await c.fetchrow("SELECT enabled,alerts,lang,notice_sent,alert_fields FROM groups WHERE chat_id=$1 FOR SHARE",chat_id)
         if not group or not group["enabled"] or not group["notice_sent"]: return
         if await c.fetchval("SELECT EXISTS(SELECT 1 FROM monitoring_exclusions WHERE user_id=$1) OR EXISTS(SELECT 1 FROM removal_requests WHERE user_id=$1)",uid): return
-        profile=await c.fetchrow("SELECT active,photo_enabled,photo_epoch,photo_fingerprint,last_alert,last_photo_check FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE",chat_id,uid)
+        profile=await c.fetchrow("SELECT first_name,active,photo_enabled,photo_epoch,photo_fingerprint,last_alert,last_photo_check FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE",chat_id,uid)
         if not profile or not profile["active"] or not profile["photo_enabled"] or profile["photo_epoch"]!=epoch or profile["last_photo_check"]!=now:
             return
         old=profile["photo_fingerprint"]
@@ -45,6 +46,7 @@ async def check_photo(pool,bot,chat_id,uid):
         before="present" if old else "absent"
         after="updated" if fingerprint else "absent"
         await c.execute("INSERT INTO changes(chat_id,user_id,field,before_value,after_value,observed_at) VALUES($1,$2,'photo',$3,$4,$5)",chat_id,uid,before,after,now)
-        if group["alerts"]:
+        if group["alerts"] and "photo" in group["alert_fields"]:
             await c.execute("UPDATE profiles SET last_alert=$3 WHERE chat_id=$1 AND user_id=$2",chat_id,uid,now)
+            await enqueue(c,chat_id,uid,profile["first_name"],[("photo",before,after)],now)
             return group["lang"],before,after

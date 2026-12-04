@@ -100,3 +100,26 @@ CREATE OR REPLACE VIEW own_history_records AS
     SELECT id,user_id,field,before_value,after_value,observed_at,false AS legacy FROM changes
     UNION ALL
     SELECT id,user_id,field,before_value,after_value,observed_at,true AS legacy FROM legacy_changes;
+
+-- v0.7: group-specific alert preferences and transactional outbox.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS alert_fields text[] NOT NULL DEFAULT ARRAY['first_name','last_name','username','photo']::text[];
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS broadcast_opt_in boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS alert_outbox (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    chat_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    first_name text NOT NULL,
+    observed_at bigint NOT NULL,
+    payload jsonb NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    due_at timestamptz NOT NULL DEFAULT now(),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    FOREIGN KEY(chat_id,user_id) REFERENCES profiles(chat_id,user_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS alert_outbox_due ON alert_outbox(due_at,id);
+CREATE INDEX IF NOT EXISTS alert_outbox_profile ON alert_outbox(chat_id,user_id,id);
+CREATE TABLE IF NOT EXISTS delivery_metrics (
+    name text PRIMARY KEY,
+    total bigint NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS changes_group_time ON changes(chat_id,observed_at);

@@ -95,6 +95,7 @@ async def admin_callback(q,pool,config):
                 text=tr(lang,"admin_expired_action")
             elif action_row["kind"]=="expiry":
                 cutoff=int(time.time())-config.retention_days*86400
+                await c.execute("DELETE FROM alert_outbox WHERE observed_at < $1",cutoff)
                 await c.execute("DELETE FROM changes WHERE observed_at < $1",cutoff)
                 await c.execute("DELETE FROM legacy_changes WHERE observed_at < $1",cutoff)
                 await c.execute("DELETE FROM legacy_profiles WHERE seen_at < $1 AND NOT EXISTS (SELECT 1 FROM legacy_changes WHERE legacy_changes.user_id=legacy_profiles.user_id)",cutoff)

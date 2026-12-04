@@ -1,6 +1,7 @@
 import time
 from pathlib import Path
 import asyncpg
+from .outbox import enqueue, selected
 
 async def connect(config):
     pool = await asyncpg.create_pool(config.database_url, min_size=1, max_size=10)
@@ -18,7 +19,7 @@ def values(user):
 async def observe(pool, chat_id, user, update_id, observed_at):
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock($1)", user.id)
-        group = await conn.fetchrow("SELECT enabled,lang,alerts,notice_sent FROM groups WHERE chat_id=$1 FOR SHARE", chat_id)
+        group = await conn.fetchrow("SELECT enabled,lang,alerts,notice_sent,alert_fields FROM groups WHERE chat_id=$1 FOR SHARE", chat_id)
         if not group or not group["enabled"] or not group["notice_sent"]:
             return None
         if await conn.fetchval("SELECT EXISTS(SELECT 1 FROM monitoring_exclusions WHERE user_id=$1) OR EXISTS(SELECT 1 FROM removal_requests WHERE user_id=$1)",user.id):
@@ -34,7 +35,8 @@ async def observe(pool, chat_id, user, update_id, observed_at):
         current = values(user)
         changes = [(field, row[field], val) for field, val in zip(fields, current) if row[field] != val]
         now = int(time.time())
-        alert = group['alerts'] and bool(changes)
+        alerts = selected(changes,group)
+        alert = bool(alerts)
         await conn.execute(
             """UPDATE profiles SET first_name=$3,last_name=$4,username=$5,
             seen_at=$6,last_update=$7,last_alert=CASE WHEN $8 THEN $9 ELSE last_alert END
@@ -46,4 +48,5 @@ async def observe(pool, chat_id, user, update_id, observed_at):
                 "INSERT INTO changes(chat_id,user_id,field,before_value,after_value,observed_at) VALUES($1,$2,$3,$4,$5,$6)",
                 [(chat_id, user.id, *change, observed_at) for change in changes]
             )
-        return (group["lang"], changes) if alert else None
+        await enqueue(conn,chat_id,user.id,current[0],alerts,observed_at)
+        return (group["lang"], alerts) if alert else None

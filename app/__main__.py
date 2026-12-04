@@ -12,6 +12,7 @@ from .db import connect
 from .handlers import router
 from .admin import router as admin_router
 from .ping import router as ping_router
+from .outbox import worker as delivery_worker
 
 log=logging.getLogger(__name__)
 
@@ -56,11 +57,13 @@ async def build(config):
             await asyncio.sleep(3600)
     async def lifecycle(application):
         task=asyncio.create_task(expire())
+        delivery=asyncio.create_task(delivery_worker(pool,bot))
         try:
             yield
         finally:
             task.cancel()
-            await asyncio.gather(task,return_exceptions=True)
+            delivery.cancel()
+            await asyncio.gather(task,delivery,return_exceptions=True)
             await bot.session.close()
             await pool.close()
     app.cleanup_ctx.append(lifecycle)

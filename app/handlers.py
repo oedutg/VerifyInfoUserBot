@@ -8,7 +8,6 @@ from .rich_ui import answer_menu, edit_menu, editable_menu
 from .db import observe
 from .i18n import language, tr
 from .photo import check_photo
-from .notifications import change_text
 from .subscription import subscription_state, settings as sub_settings
 
 router=Router()
@@ -219,28 +218,10 @@ async def membership(event,pool,event_update,bot):
           WHERE groups.membership_update < EXCLUDED.membership_update""",event.chat.id,lang,present,event_update.update_id)
     if present: await group_notice(pool,bot,event.chat.id,lang)
 
-async def send_change(m,lang,changes):
-    args=(lang,m.from_user.first_name,m.from_user.id,changes,m.date)
-    username=(await m.bot.me()).username
-    markup=kb((Button(text=tr(lang,"alert_add_group"),url=f"https://t.me/{username}?startgroup=true",style="success"),))
-    try:
-        await m.answer(change_text(*args),parse_mode="HTML",protect_content=True,reply_markup=markup)
-    except TelegramBadRequest as exc:
-        error=str(exc).lower()
-        if not any(marker in error for marker in ("custom emoji","custom_emoji","tg-emoji","can't parse entities","can't use emoji")):
-            raise
-        await m.answer(change_text(*args,premium=False),parse_mode="HTML",protect_content=True,reply_markup=markup)
-
 @router.message(group)
 async def tracker(m,pool,event_update,bot):
     if not usable(m): return
     if m.text and m.text.startswith("/"): return
     await ensure_group(pool,bot,m.chat.id,language(m.from_user.language_code))
-    result=await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
-    if result:
-        lang,changes=result
-        await send_change(m,lang,changes)
-    photo=await check_photo(pool,bot,m.chat.id,m.from_user.id)
-    if photo:
-        lang,old,new=photo
-        await send_change(m,lang,[("photo",old,new)])
+    await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
+    await check_photo(pool,bot,m.chat.id,m.from_user.id)

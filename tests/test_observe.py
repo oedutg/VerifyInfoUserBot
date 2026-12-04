@@ -10,7 +10,7 @@ class ObserveTests(unittest.IsolatedAsyncioTestCase):
         c.executemany=AsyncMock()
         c.fetchval=AsyncMock(return_value=False)
         c.fetchrow=AsyncMock(side_effect=[
-            {"enabled":True,"notice_sent":True,"alerts":alerts,"lang":"pt"},
+            {"enabled":True,"notice_sent":True,"alerts":alerts,"lang":"pt","alert_fields":["first_name","last_name","username","photo"]},
             {"active":True,"seen_at":100,"last_update":10,"last_alert":10**12,
              "first_name":"Eduardo","last_name":"-","username":"example"},
         ])
