@@ -60,7 +60,7 @@ async def ensure_group(pool,bot,cid,lang):
 
 async def render_group(pool,cid,lang):
     async with pool.acquire() as c:
-        active=await c.fetchval("SELECT enabled FROM groups WHERE chat_id=$1",cid)
+        active=await c.fetchval("SELECT enabled AND notice_sent FROM groups WHERE chat_id=$1",cid)
     return tr(lang,"group_settings",status=tr(lang,"status_on" if active else "status_off")),kb((button(lang,"language_button","grp:langs"),))
 
 @router.message(CommandStart())

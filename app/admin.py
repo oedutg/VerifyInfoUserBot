@@ -95,7 +95,7 @@ async def admin_callback(q,pool,config):
             elif action_row["kind"]=="expiry":
                 cutoff=int(time.time())-config.retention_days*86400
                 await c.execute("DELETE FROM changes WHERE observed_at < $1",cutoff)
-                await c.execute("DELETE FROM profiles WHERE seen_at < $1 AND NOT EXISTS (SELECT 1 FROM changes WHERE changes.chat_id=profiles.chat_id AND changes.user_id=profiles.user_id)",cutoff)
+                await c.execute("DELETE FROM profiles WHERE active AND seen_at < $1 AND NOT EXISTS (SELECT 1 FROM changes WHERE changes.chat_id=profiles.chat_id AND changes.user_id=profiles.user_id)",cutoff)
                 text=tr(lang,"admin_expiry_done")
             else:
                 uid=action_row["target_id"]
@@ -126,6 +126,7 @@ async def admin_callback(q,pool,config):
             if not await c.fetchval("SELECT EXISTS(SELECT 1 FROM removal_requests WHERE user_id=$1)",uid):
                 return
             recipient_lang=await c.fetchval("SELECT lang FROM user_settings WHERE user_id=$1",uid)
+            await c.execute("INSERT INTO monitoring_exclusions(user_id) VALUES($1) ON CONFLICT DO NOTHING",uid)
             await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
             await c.execute("DELETE FROM user_settings WHERE user_id=$1",uid)
             await c.execute("DELETE FROM removal_requests WHERE user_id=$1",uid)

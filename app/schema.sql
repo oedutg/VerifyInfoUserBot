@@ -71,3 +71,5 @@ ALTER TABLE groups ADD COLUMN IF NOT EXISTS membership_update bigint NOT NULL DE
 CREATE TABLE IF NOT EXISTS monitoring_exclusions (
     user_id bigint PRIMARY KEY
 );
+
+INSERT INTO monitoring_exclusions(user_id) SELECT user_id FROM removal_requests ON CONFLICT DO NOTHING;
