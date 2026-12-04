@@ -222,13 +222,15 @@ async def membership(event,pool,event_update,bot):
 
 async def send_change(m,lang,changes):
     args=(lang,m.from_user.first_name,m.from_user.id,changes,m.date)
+    username=(await m.bot.me()).username
+    markup=kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true"),))
     try:
-        await m.answer(change_text(*args),parse_mode="HTML",protect_content=True)
+        await m.answer(change_text(*args),parse_mode="HTML",protect_content=True,reply_markup=markup)
     except TelegramBadRequest as exc:
         error=str(exc).lower()
         if not any(marker in error for marker in ("custom emoji","custom_emoji","tg-emoji","can't parse entities","can't use emoji")):
             raise
-        await m.answer(change_text(*args,premium=False),parse_mode="HTML",protect_content=True)
+        await m.answer(change_text(*args,premium=False),parse_mode="HTML",protect_content=True,reply_markup=markup)
 
 @router.message(group)
 async def tracker(m,pool,event_update,bot):
