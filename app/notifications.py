@@ -25,7 +25,7 @@ def change_text(lang,first_name,user_id,changes,when,*,premium=True):
                 f"{tr(lang,key)}"
             )
             continue
-        before=display_value(lang,field,old)
+        before=display_value(lang,field,old) if old is not None else tr(lang,'alert_previous_private')
         after=display_value(lang,field,new)
         sections.append(
             f"🖊 <b>{escape(tr(lang,'alert_username' if field=='username' else field))}</b>\n"

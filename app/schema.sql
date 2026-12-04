@@ -123,3 +123,14 @@ CREATE TABLE IF NOT EXISTS delivery_metrics (
     total bigint NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS changes_group_time ON changes(chat_id,observed_at);
+
+-- Global comparison of live observations, without importing legacy baselines.
+CREATE INDEX IF NOT EXISTS profiles_live_latest ON profiles(user_id,seen_at DESC,last_update DESC,chat_id DESC) WHERE active;
+-- Reissue the monitoring notice once for previously enabled groups before
+-- processing additional observations under the revised comparison policy.
+WITH first_run AS (
+    INSERT INTO completed_migrations(name) VALUES('live_cross_group_notice_v1')
+    ON CONFLICT DO NOTHING RETURNING name
+)
+UPDATE groups SET notice_sent=false,notice_attempt_at=0
+WHERE enabled AND notice_sent AND EXISTS (SELECT 1 FROM first_run);
