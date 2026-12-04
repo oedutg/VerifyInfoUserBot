@@ -16,12 +16,6 @@ def keys(*rows):
 def b(lang,key,data):
     return InlineKeyboardButton(text=tr(lang,key),callback_data=data)
 
-async def request_removal(pool,uid):
-    async with pool.acquire() as c,c.transaction():
-        await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
-        await c.execute("UPDATE profiles SET active=false,photo_enabled=false,photo_fingerprint=NULL,photo_epoch=photo_epoch+1 WHERE user_id=$1",uid)
-        await c.execute("INSERT INTO removal_requests(user_id) VALUES($1) ON CONFLICT DO NOTHING",uid)
-
 async def admin_lang(pool,uid,default):
     async with pool.acquire() as c:
         return await c.fetchval("SELECT lang FROM user_settings WHERE user_id=$1",uid) or language(default)
@@ -36,7 +30,7 @@ async def panel(pool,lang,days):
           (SELECT count(*) FROM changes) AS changes,
           (SELECT count(*) FROM removal_requests) AS requests,
           (SELECT count(*) FROM changes WHERE observed_at < $1) AS expired""",int(time.time())-days*86400)
-    return tr(lang,"admin_panel",**dict(row)),keys((b(lang,"admin_requests","adm:requests"),),(b(lang,"admin_expiry","adm:expiry"),),(b(lang,"admin_refresh","adm:home"),))
+    return tr(lang,"admin_panel",**dict(row)),keys((b(lang,"admin_records","adm:records"),),(b(lang,"admin_refresh","adm:home"),))
 
 async def pending(pool,lang,offset=0):
     offset=max(0,min(offset,100000))
@@ -79,6 +73,13 @@ async def admin_callback(q,pool,config):
     await q.answer()
     if action=="home":
         text,markup=await panel(pool,lang,config.retention_days)
+    elif action=="records":
+        async with pool.acquire() as c:
+            pending_count=await c.fetchval("SELECT count(*) FROM removal_requests")
+        rows=[(b(lang,"admin_expiry","adm:expiry"),)]
+        if pending_count: rows.append((b(lang,"admin_requests","adm:requests"),))
+        rows.append((b(lang,"admin_home","adm:home"),))
+        text,markup=tr(lang,"admin_records_screen"),keys(*rows)
     elif action=="expiry":
         nonce=secrets.token_urlsafe(16)
         async with pool.acquire() as c:
@@ -99,6 +100,7 @@ async def admin_callback(q,pool,config):
             else:
                 uid=action_row["target_id"]
                 await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
+                await c.execute("INSERT INTO monitoring_exclusions(user_id) VALUES($1) ON CONFLICT DO NOTHING",uid)
                 await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
                 await c.execute("DELETE FROM user_settings WHERE user_id=$1",uid)
                 await c.execute("DELETE FROM removal_requests WHERE user_id=$1",uid)

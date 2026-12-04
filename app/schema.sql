@@ -63,3 +63,11 @@ CREATE TABLE IF NOT EXISTS admin_actions (
     kind text NOT NULL CHECK (kind IN ('delete','expiry')),
     expires_at timestamptz NOT NULL
 );
+
+-- v0.5: automatic group registration; notice before collecting profiles.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS notice_sent boolean NOT NULL DEFAULT false;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS notice_attempt_at bigint NOT NULL DEFAULT 0;
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS membership_update bigint NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS monitoring_exclusions (
+    user_id bigint PRIMARY KEY
+);

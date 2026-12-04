@@ -18,11 +18,17 @@ def values(user):
 async def observe(pool, chat_id, user, update_id, observed_at):
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock($1)", user.id)
-        group = await conn.fetchrow("SELECT enabled,lang,alerts FROM groups WHERE chat_id=$1 FOR SHARE", chat_id)
-        if not group or not group["enabled"]:
+        group = await conn.fetchrow("SELECT enabled,lang,alerts,notice_sent FROM groups WHERE chat_id=$1 FOR SHARE", chat_id)
+        if not group or not group["enabled"] or not group["notice_sent"]:
+            return None
+        if await conn.fetchval("SELECT EXISTS(SELECT 1 FROM monitoring_exclusions WHERE user_id=$1) OR EXISTS(SELECT 1 FROM removal_requests WHERE user_id=$1)",user.id):
             return None
         row = await conn.fetchrow("SELECT * FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE", chat_id, user.id)
-        if not row or not row["active"] or observed_at < row["seen_at"] or (observed_at == row["seen_at"] and update_id <= row["last_update"]):
+        if not row:
+            await conn.execute("""INSERT INTO profiles(chat_id,user_id,first_name,last_name,username,seen_at,last_update)
+                VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING""",chat_id,user.id,*values(user),observed_at,update_id)
+            return None
+        if not row["active"] or observed_at < row["seen_at"] or (observed_at == row["seen_at"] and update_id <= row["last_update"]):
             return None
         fields = ("first_name", "last_name", "username")
         current = values(user)

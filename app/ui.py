@@ -12,10 +12,29 @@ def kb(*rows):
 def button(lang, label, data):
     return Button(text=tr(lang,label),callback_data=data)
 
-def home(lang):
-    rows=[(button(lang,"history_button","ui:h:0"),button(lang,"export_button","ui:export")),
+def back(lang):
+    return kb((button(lang,"home_button","ui:home"),))
+
+def home_text(lang):
+    return tr(lang,"home")
+
+def privacy_keys(lang):
+    rows=[]
+    support=os.getenv("SUPPORT_URL","").strip()
+    if support.startswith("https://"):
+        rows.append((Button(text=tr(lang,"support_button"),url=support),))
+    rows.append((button(lang,"home_button","ui:home"),))
+    return kb(*rows)
+
+def add_group_keys(lang,username):
+    return kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true"),),
+              (button(lang,"home_button","ui:home"),))
+
+def home(lang,username):
+    rows=[(Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true"),),
+          (button(lang,"history_button","ui:h:0"),),
           (button(lang,"language_button","ui:langs"),button(lang,"privacy_button","ui:privacy")),
-          (button(lang,"request_button","ui:request"),)]
+          (button(lang,"help_button","ui:help"),)]
     url=os.getenv("MINI_APP_URL","")
     if url.startswith("https://"):
         rows.append((Button(text=tr(lang,"mini"),web_app=WebAppInfo(url=url)),))
@@ -35,7 +54,8 @@ async def page(pool, uid, lang, number):
     if number: nav.append(button(lang,"prev",f"ui:h:{number-1}"))
     if len(rows)>PAGE_SIZE: nav.append(button(lang,"next",f"ui:h:{number+1}"))
     keys=[tuple(nav)] if nav else []
-    keys.append((button(lang,"export_button","ui:export"),button(lang,"home_button","ui:home")))
+    if rows: keys.append((button(lang,"export_button","ui:export"),))
+    keys.append((button(lang,"home_button","ui:home"),))
     title=f"<b>{tr(lang,'history_title')}</b>\n{tr(lang,'page',page=number+1)}"
     text=title+"\n\n"+("\n\n".join(history_line(lang,r) for r in rows[:PAGE_SIZE]) if rows else tr(lang,"empty"))
     return text,kb(*keys)

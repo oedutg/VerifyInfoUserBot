@@ -15,7 +15,9 @@ async def check_photo(pool,bot,chat_id,uid):
     async with pool.acquire() as c:
         row=await c.fetchrow("""UPDATE profiles SET last_photo_check=$3
             WHERE chat_id=$1 AND user_id=$2 AND active AND photo_enabled
-            AND EXISTS (SELECT 1 FROM groups WHERE groups.chat_id=profiles.chat_id AND enabled)
+            AND EXISTS (SELECT 1 FROM groups WHERE groups.chat_id=profiles.chat_id AND enabled AND notice_sent)
+            AND NOT EXISTS (SELECT 1 FROM monitoring_exclusions WHERE monitoring_exclusions.user_id=$2)
+            AND NOT EXISTS (SELECT 1 FROM removal_requests WHERE removal_requests.user_id=$2)
             AND last_photo_check <= $3-600 RETURNING photo_epoch""",chat_id,uid,now)
     if not row:
         return
@@ -30,8 +32,9 @@ async def check_photo(pool,bot,chat_id,uid):
         fingerprint=""
     async with pool.acquire() as c,c.transaction():
         await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
-        group=await c.fetchrow("SELECT enabled,alerts,lang FROM groups WHERE chat_id=$1 FOR SHARE",chat_id)
-        if not group or not group["enabled"]: return
+        group=await c.fetchrow("SELECT enabled,alerts,lang,notice_sent FROM groups WHERE chat_id=$1 FOR SHARE",chat_id)
+        if not group or not group["enabled"] or not group["notice_sent"]: return
+        if await c.fetchval("SELECT EXISTS(SELECT 1 FROM monitoring_exclusions WHERE user_id=$1) OR EXISTS(SELECT 1 FROM removal_requests WHERE user_id=$1)",uid): return
         profile=await c.fetchrow("SELECT active,photo_enabled,photo_epoch,photo_fingerprint,last_alert,last_photo_check FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE",chat_id,uid)
         if not profile or not profile["active"] or not profile["photo_enabled"] or profile["photo_epoch"]!=epoch or profile["last_photo_check"]!=now:
             return
