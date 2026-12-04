@@ -222,7 +222,7 @@ async def membership(event,pool,event_update,bot):
 async def send_change(m,lang,changes):
     args=(lang,m.from_user.first_name,m.from_user.id,changes,m.date)
     username=(await m.bot.me()).username
-    markup=kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true",style="success"),))
+    markup=kb((Button(text=tr(lang,"alert_add_group"),url=f"https://t.me/{username}?startgroup=true",style="success"),))
     try:
         await m.answer(change_text(*args),parse_mode="HTML",protect_content=True,reply_markup=markup)
     except TelegramBadRequest as exc:
