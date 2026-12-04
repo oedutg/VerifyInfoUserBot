@@ -59,7 +59,11 @@ MESSAGES = {
         "export_done": "📄 Histórico exportado (até 5.000 alterações recentes).",
         "export_screen": "📄 <b>Exportação concluída</b>\n\nSeu arquivo TXT foi enviado nesta conversa.",
         "admin_records": "🗂 Gerenciar registros",
-        "admin_records_screen": "🗂 <b>Gerenciamento de registros</b>\n\nPara excluir os registros de uma conta, envie /admin apagar ID. A exclusão impede nova coleta para essa conta.\n\nUse a revisão de retenção para limpar registros antigos."
+        "admin_records_screen": "🗂 <b>Gerenciamento de registros</b>\n\nPara excluir os registros de uma conta, envie /admin apagar ID. A exclusão impede nova coleta para essa conta.\n\nUse a revisão de retenção para limpar registros antigos.",
+        "sub_required": "🔒 <b>Inscrição necessária</b>\n\nPara acessar o menu do VerifyInfoUserBot, entre no nosso canal de informações e acompanhe as novidades, atualizações e avisos importantes.\n\nApós entrar, toque em <b>Verificar inscrição</b>.",
+        "sub_error": "⚠️ <b>Verificação indisponível</b>\n\nNão foi possível consultar sua inscrição neste momento. Tente novamente em instantes.",
+        "sub_join": "📢 Entrar no canal",
+        "sub_check": "✅ Verificar inscrição"
     },
     "en": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nA moderation tool that observes name and username changes in Telegram groups.\n\nAdd the bot to a group to start automatically. View your records in your personal history.",
@@ -121,7 +125,11 @@ MESSAGES = {
         "export_done": "📄 History exported (up to 5,000 recent changes).",
         "export_screen": "📄 <b>Export complete</b>\n\nYour TXT file was sent in this chat.",
         "admin_records": "🗂 Manage records",
-        "admin_records_screen": "🗂 <b>Record management</b>\n\nTo delete an account's records, send /admin delete ID. Deletion prevents further collection for that account.\n\nUse retention review to clean old records."
+        "admin_records_screen": "🗂 <b>Record management</b>\n\nTo delete an account's records, send /admin delete ID. Deletion prevents further collection for that account.\n\nUse retention review to clean old records.",
+        "sub_required": "🔒 <b>Subscription required</b>\n\nJoin our information channel to access the VerifyInfoUserBot menu and follow news, updates and important announcements.\n\nAfter joining, tap <b>Verify subscription</b>.",
+        "sub_error": "⚠️ <b>Verification unavailable</b>\n\nWe could not verify your membership right now. Try again shortly.",
+        "sub_join": "📢 Join channel",
+        "sub_check": "✅ Verify subscription"
     },
     "es": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nHerramienta de moderación que observa cambios de nombres y usuarios en grupos de Telegram.\n\nAñade el bot a un grupo para iniciar automáticamente. Consulta tus registros en tu historial personal.",
@@ -183,7 +191,11 @@ MESSAGES = {
         "export_done": "📄 Historial exportado (hasta 5.000 cambios recientes).",
         "export_screen": "📄 <b>Exportación completa</b>\n\nTu archivo TXT se envió en este chat.",
         "admin_records": "🗂 Gestionar registros",
-        "admin_records_screen": "🗂 <b>Gestión de registros</b>\n\nPara borrar los registros de una cuenta, envía /admin borrar ID. El borrado impide la recopilación futura de esa cuenta.\n\nUsa la revisión de retención para limpiar registros antiguos."
+        "admin_records_screen": "🗂 <b>Gestión de registros</b>\n\nPara borrar los registros de una cuenta, envía /admin borrar ID. El borrado impide la recopilación futura de esa cuenta.\n\nUsa la revisión de retención para limpiar registros antiguos.",
+        "sub_required": "🔒 <b>Suscripción necesaria</b>\n\nÚnete al canal de información para acceder al menú de VerifyInfoUserBot y seguir las novedades, actualizaciones y avisos importantes.\n\nDespués, pulsa <b>Verificar suscripción</b>.",
+        "sub_error": "⚠️ <b>Verificación no disponible</b>\n\nNo pudimos consultar tu suscripción en este momento. Inténtalo de nuevo en breve.",
+        "sub_join": "📢 Unirse al canal",
+        "sub_check": "✅ Verificar suscripción"
     }
 }
 

@@ -8,6 +8,7 @@ from .ui import kb, button, home, home_text, page, export_history, privacy_keys,
 from .db import observe
 from .i18n import language, tr, display_value
 from .photo import check_photo
+from .subscription import subscription_state, settings as sub_settings
 
 router=Router()
 group=F.chat.type.in_({"group","supergroup"})
@@ -21,6 +22,15 @@ async def lang_for(pool,m):
         if m.chat.type=="private":
             return await c.fetchval("SELECT lang FROM user_settings WHERE user_id=$1",m.from_user.id) or language(m.from_user.language_code)
         return await c.fetchval("SELECT lang FROM groups WHERE chat_id=$1",m.chat.id) or language(m.from_user.language_code)
+
+def subscription_screen(lang,state):
+    config=sub_settings()
+    rows=[]
+    if config:
+        rows.append((Button(text=tr(lang,"sub_join"),url=config.url),))
+    rows.append((button(lang,"sub_check","ui:subcheck"),))
+    rows.append((button(lang,"privacy_button","ui:privacy"),button(lang,"language_button","ui:langs")))
+    return tr(lang,"sub_error" if state=="unavailable" else "sub_required"),kb(*rows)
 
 async def group_admin(bot,cid,uid):
     try:
@@ -68,6 +78,10 @@ async def start(m,pool,bot):
     if not usable(m): return
     lang=await lang_for(pool,m)
     if m.chat.type=="private":
+        state=await subscription_state(bot,m.from_user.id)
+        if state!="allowed":
+            text,keys=subscription_screen(lang,state)
+            return await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
         await m.answer(home_text(lang),parse_mode="HTML",reply_markup=home(lang,(await bot.me()).username),protect_content=True)
     elif m.chat.type in {"group","supergroup"}:
         await ensure_group(pool,bot,m.chat.id,lang)
@@ -151,6 +165,17 @@ async def menu(q,pool,config,bot):
     action=q.data[3:]
     await q.answer()
     username=(await bot.me()).username
+    # Personal-data access, privacy and language remain available regardless of channel membership.
+    if action in {"home","help","subcheck"} or action.startswith(("erase","request")):
+        state=await subscription_state(bot,uid)
+        if state!="allowed":
+            text,keys=subscription_screen(lang,state)
+            if m.text is None:
+                await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
+            else:
+                await edit(m,text,keys)
+            return
+        if action=="subcheck": action="home"
     if action.startswith("h:") and action[2:].isascii() and action[2:].isdigit():
         text,keys=await page(pool,uid,lang,int(action[2:]))
     elif action=="export":

@@ -23,6 +23,7 @@ def privacy_keys(lang):
     support=os.getenv("SUPPORT_URL","").strip()
     if support.startswith("https://"):
         rows.append((Button(text=tr(lang,"support_button"),url=support),))
+    rows.append((button(lang,"history_button","ui:h:0"),))
     rows.append((button(lang,"home_button","ui:home"),))
     return kb(*rows)
 

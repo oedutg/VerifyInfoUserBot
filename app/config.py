@@ -35,6 +35,8 @@ class Config:
                 and 1 <= c.http_connections <= 1000 and 1 <= c.concurrency <= 200
                 and 1 <= c.retention_days <= 3650):
             raise ValueError("Invalid configuration limits")
+        from .subscription import settings
+        settings()
         return c
 
 def parse_admin_ids(raw):

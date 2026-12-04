@@ -2,7 +2,7 @@
 
 Bot de moderação de perfis do Telegram, inspirado no SangMata. Python, Aiogram 3, PostgreSQL e Bot API Local.
 
-## Versão 0.5 — desenvolvimento
+## Versão 0.6 — desenvolvimento
 
 - Adicionar o bot a um grupo inicia a verificação automaticamente, após o aviso de monitoramento. Não há comandos públicos de ativação, pausa ou exclusão.
 - A primeira mensagem comum de uma conta cria uma referência dos campos visíveis (nome, sobrenome e username); observações posteriores registram diferenças. Bots e remetentes anônimos não são monitorados. Não há varredura de membros, coleta de mensagens privadas ou pesquisa global de pessoas.
@@ -61,3 +61,7 @@ python -m unittest discover -s tests -v
 A retenção é revisada pelo operador em /admin conforme RETENTION_DAYS, sem exclusão automática dos históricos. O operador deve tratar solicitações de privacidade adequadamente e manter backups privados. O importador do Serverless, supervisão dos processos, testes de integração e fila persistente de alertas permanecem pendentes. O histórico legado não contém identificação de grupo e não deve ser atribuído a grupos arbitrários.
 
 Licença MIT.
+
+## Canal de informações (Force Sub)
+
+Configure FORCE_SUB_CHANNEL com @username público ou ID numérico -100...; para um canal privado, configure FORCE_SUB_URL com o convite https://t.me/+... . Adicione o bot como administrador do canal. Sem FORCE_SUB_CHANNEL, o recurso fica desabilitado. O /start e a navegação para o menu principal consultam getChatMember e oferecem os botões de inscrição e verificação. Não há armazenamento de lista de inscritos; a inscrição é consultada novamente a cada entrada no menu. Falhas de API não são interpretadas como ausência de inscrição. O /admin, o monitoramento de grupos, as informações de privacidade, o idioma e a consulta/exportação dos próprios dados continuam acessíveis, incluindo o acesso direto à Mini App já autenticada. Isso evita condicionar direitos sobre dados à inscrição em um canal. O botão da Mini App no menu principal só é exibido após liberação do menu.
