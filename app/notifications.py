@@ -1,11 +1,10 @@
 """Legacy-inspired group alert layout, with safe HTML and localized labels."""
-from datetime import timezone
 from html import escape
-from .i18n import language, tr, display_value
+from .i18n import tr, display_value
+from .dates import format_date
 
 def format_alert_date(when,lang):
-    date=when.astimezone(timezone.utc)
-    return date.strftime("%m/%d/%Y %H:%M:%S UTC" if language(lang)=="en" else "%d/%m/%Y %H:%M:%S UTC")
+    return format_date(when,lang)
 
 SIREN_EMOJI_ID = '5069257617801479497'
 

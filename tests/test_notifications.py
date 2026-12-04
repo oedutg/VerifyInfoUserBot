@@ -7,7 +7,7 @@ class NotificationTest(unittest.TestCase):
         self.when=datetime(2026,12,4,11,30,tzinfo=timezone.utc)
     def test_legacy_layout(self):
         text=change_text("pt","Gabriel",123,[("first_name","Gabriel","Gabriel Henrique"),("username","old","new")],self.when,premium=False)
-        self.assertEqual(text,"🚨 <b>Alteração de perfil detectada</b>\n\n👤 Usuário: <b>Gabriel</b>\n🆔 ID: <code>123</code>\n\n<b>Alterações detectadas:</b>\n\n🖊 <b>Nome</b>\n🕒 04/12/2026 11:30:00 UTC\nAnterior: Gabriel\nAtual: Gabriel Henrique\n\n🖊 <b>Username</b>\n🕒 04/12/2026 11:30:00 UTC\nAnterior: old\nAtual: new")
+        self.assertEqual(text,"🚨 <b>Alteração de perfil detectada</b>\n\n👤 Usuário: <b>Gabriel</b>\n🆔 ID: <code>123</code>\n\n<b>Alterações detectadas:</b>\n\n🖊 <b>Nome</b>\n🕒 04/12/2026 08:30:00 (UTC-03:00)\nAnterior: Gabriel\nAtual: Gabriel Henrique\n\n🖊 <b>Username</b>\n🕒 04/12/2026 08:30:00 (UTC-03:00)\nAnterior: old\nAtual: new")
     def test_escape_and_empty(self):
         text=change_text("en","<x>",123,[("last_name","", "& <b>")],self.when)
         self.assertIn("&lt;x&gt;",text)

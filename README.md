@@ -73,3 +73,7 @@ Com os três JSONs privados fora do repositório, execute `python -m app.legacy_
 ## Interface rich
 
 Menus privados e administrativos, histórico e configuração do grupo usam sendRichMessage e editMessageText com Rich HTML, com fallback HTML convencional em caso de rejeição explícita. Botões inline usam cores nativas; alertas de alteração preservam a formatação validada e têm botão verde de adicionar ao grupo. Suporte: https://t.me/oedutg (configurável por SUPPORT_URL). O botão da Mini App foi ocultado; seu código permanece inativo se o serviço não for iniciado. Requer Aiogram 3.29 ou posterior.
+
+## Horários
+
+Notificações usam o idioma do grupo; histórico pessoal e exportação TXT usam o idioma escolhido pelo titular. Os fusos regionais padrão são America/Sao_Paulo (pt), America/New_York (en) e Europe/Madrid (es), com horário de verão conforme a base IANA. O deslocamento UTC aparece em cada data. Idioma não identifica a localização do usuário. Os timestamps no PostgreSQL permanecem inalterados, inclusive no histórico importado.

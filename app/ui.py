@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
 from html import escape
 import os
 from aiogram.types import InlineKeyboardButton as Button, InlineKeyboardMarkup, BufferedInputFile
 from .i18n import tr, display_value
+from .dates import format_date
 
 PAGE_SIZE = 5
 
@@ -44,7 +44,7 @@ def home(lang,username):
     return kb(*rows)
 
 def history_line(lang,r):
-    date=datetime.fromtimestamp(r["observed_at"],timezone.utc).strftime("%d/%m/%Y, %H:%M:%S UTC")
+    date=format_date(r["observed_at"],lang)
     return (f"▫️ <b>{escape(tr(lang,r['field']))}</b> · {date}{(' · '+tr(lang,'legacy_label')) if r['legacy'] else ''}\n"
             f"⬅️ <b>{tr(lang,'before')}:</b> {escape(display_value(lang,r['field'],r['before_value']))}\n"
             f"➡️ <b>{tr(lang,'after')}:</b> {escape(display_value(lang,r['field'],r['after_value']))}")
@@ -69,7 +69,7 @@ async def export_history(pool,uid,lang):
         rows=await c.fetch("SELECT field,before_value,after_value,observed_at,legacy FROM own_history_records WHERE user_id=$1 ORDER BY observed_at DESC,legacy,id DESC LIMIT 5000",uid)
         snapshot=await c.fetchrow("SELECT first_name,last_name,username,seen_at FROM legacy_profiles WHERE user_id=$1",uid)
     if not rows and not snapshot: return None
-    blocks=[f"{tr(lang,r['field'])} · {datetime.fromtimestamp(r['observed_at'],timezone.utc):%Y-%m-%d %H:%M UTC}\n{tr(lang,'before')}: {display_value(lang,r['field'],r['before_value'])}\n{tr(lang,'after')}: {display_value(lang,r['field'],r['after_value'])}" for r in rows]
+    blocks=[f"{tr(lang,r['field'])} · {format_date(r['observed_at'],lang)}\n{tr(lang,'before')}: {display_value(lang,r['field'],r['before_value'])}\n{tr(lang,'after')}: {display_value(lang,r['field'],r['after_value'])}" for r in rows]
     if snapshot:
         blocks.insert(0,tr(lang,"legacy_snapshot")+"\n"+"\n".join(f"{tr(lang,k)}: {snapshot[k] or '—'}" for k in ("first_name","last_name","username")))
     return BufferedInputFile("\n\n".join(blocks).encode(),filename="history.txt")
