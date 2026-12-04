@@ -6,6 +6,7 @@ from aiogram.filters import Command
 from aiogram.types import Message, InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.exceptions import TelegramBadRequest
 from .config import is_bot_admin
+from .rich_ui import answer_menu, edit_menu
 from .i18n import language, tr
 
 router=Router()
@@ -14,7 +15,7 @@ def keys(*rows):
     return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows])
 
 def b(lang,key,data):
-    return InlineKeyboardButton(text=tr(lang,key),callback_data=data)
+    return InlineKeyboardButton(text=tr(lang,key),callback_data=data,style={"admin_delete":"danger","admin_records":"primary","admin_refresh":"success"}.get(key))
 
 async def admin_lang(pool,uid,default):
     async with pool.acquire() as c:
@@ -61,7 +62,7 @@ async def admin_command(m,pool,config):
         markup=keys((b(lang,"admin_delete",f"adm:execute:{nonce}"),),(b(lang,"cancel","adm:home"),))
     else:
         text,markup=await panel(pool,lang,config.retention_days)
-    await m.answer(text,parse_mode="HTML",reply_markup=markup,protect_content=True)
+    await answer_menu(m,text,markup)
 
 @router.callback_query(F.data.startswith("adm:"))
 async def admin_callback(q,pool,config):
@@ -145,7 +146,4 @@ async def admin_callback(q,pool,config):
             pass
     else:
         return
-    try:
-        await m.edit_text(text,parse_mode="HTML",reply_markup=markup)
-    except TelegramBadRequest as e:
-        if "message is not modified" not in str(e).lower(): raise
+    await edit_menu(m,text,markup)

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from html import escape
 import os
-from aiogram.types import InlineKeyboardButton as Button, InlineKeyboardMarkup, WebAppInfo, BufferedInputFile
+from aiogram.types import InlineKeyboardButton as Button, InlineKeyboardMarkup, BufferedInputFile
 from .i18n import tr, display_value
 
 PAGE_SIZE = 5
@@ -10,7 +10,7 @@ def kb(*rows):
     return InlineKeyboardMarkup(inline_keyboard=[list(row) for row in rows])
 
 def button(lang, label, data):
-    return Button(text=tr(lang,label),callback_data=data)
+    return Button(text=tr(lang,label),callback_data=data,style={"history_button":"primary","export_button":"success","sub_check":"success"}.get(label))
 
 def back(lang):
     return kb((button(lang,"home_button","ui:home"),))
@@ -18,27 +18,29 @@ def back(lang):
 def home_text(lang):
     return tr(lang,"home")
 
-def privacy_keys(lang):
-    rows=[]
+def support_button(lang):
     support=os.getenv("SUPPORT_URL","").strip()
-    if support.startswith("https://"):
-        rows.append((Button(text=tr(lang,"support_button"),url=support),))
+    if not support.startswith("https://"):
+        support="https://t.me/oedutg"
+    return Button(text=tr(lang,"support_button"),url=support,style="primary")
+
+def privacy_keys(lang):
+    rows=[(support_button(lang),)]
     rows.append((button(lang,"history_button","ui:h:0"),))
     rows.append((button(lang,"home_button","ui:home"),))
     return kb(*rows)
 
 def add_group_keys(lang,username):
-    return kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true"),),
+    return kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true",style="success"),),
+              (support_button(lang),),
               (button(lang,"home_button","ui:home"),))
 
 def home(lang,username):
-    rows=[(Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true"),),
+    rows=[(Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true",style="success"),),
           (button(lang,"history_button","ui:h:0"),),
           (button(lang,"language_button","ui:langs"),button(lang,"privacy_button","ui:privacy")),
-          (button(lang,"help_button","ui:help"),)]
-    url=os.getenv("MINI_APP_URL","")
-    if url.startswith("https://"):
-        rows.append((Button(text=tr(lang,"mini"),web_app=WebAppInfo(url=url)),))
+          (button(lang,"help_button","ui:help"),),
+          (support_button(lang),)]
     return kb(*rows)
 
 def history_line(lang,r):

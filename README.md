@@ -69,3 +69,7 @@ Configure FORCE_SUB_CHANNEL com @username público ou ID numérico -100...; para
 ## Importação Serverless
 
 Com os três JSONs privados fora do repositório, execute `python -m app.legacy_import /root/SangMata-Backup` para validar, e repita com `--apply` após backup do PostgreSQL. A importação é única e transacional, preserva preferências existentes e exclusões, guarda perfis e históricos legados separadamente sem grupo de origem e sem identificadores de fotos. Grupos importados não são ativados até nova observação com aviso. Nenhuma mensagem é enviada pelo importador. O arquivo antigo deve permanecer protegido. O histórico privado inclui o legado e a exclusão administrativa e revisão de retenção também o abrangem.
+
+## Interface rich
+
+Menus privados e administrativos, histórico e configuração do grupo usam sendRichMessage e editMessageText com Rich HTML, com fallback HTML convencional em caso de rejeição explícita. Botões inline usam cores nativas; alertas de alteração preservam a formatação validada e têm botão verde de adicionar ao grupo. Suporte: https://t.me/oedutg (configurável por SUPPORT_URL). O botão da Mini App foi ocultado; seu código permanece inativo se o serviço não for iniciado. Requer Aiogram 3.29 ou posterior.

@@ -3,7 +3,8 @@ from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, InlineKeyboardButton as Button
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
-from .ui import kb, button, home, home_text, page, export_history, privacy_keys, back, add_group_keys
+from .ui import kb, button, home, home_text, page, export_history, privacy_keys, back, add_group_keys, support_button
+from .rich_ui import answer_menu, edit_menu, editable_menu
 from .db import observe
 from .i18n import language, tr
 from .photo import check_photo
@@ -27,9 +28,10 @@ def subscription_screen(lang,state):
     config=sub_settings()
     rows=[]
     if config:
-        rows.append((Button(text=tr(lang,"sub_join"),url=config.url),))
+        rows.append((Button(text=tr(lang,"sub_join"),url=config.url,style="primary"),))
     rows.append((button(lang,"sub_check","ui:subcheck"),))
     rows.append((button(lang,"privacy_button","ui:privacy"),button(lang,"language_button","ui:langs")))
+    rows.append((support_button(lang),))
     return tr(lang,"sub_error" if state=="unavailable" else "sub_required"),kb(*rows)
 
 async def group_admin(bot,cid,uid):
@@ -40,7 +42,7 @@ async def group_admin(bot,cid,uid):
 
 def languages(lang,group_mode=False):
     prefix="grp:lang:" if group_mode else "ui:lang:"
-    rows=[(Button(text=("✓ " if lang==code else "")+name,callback_data=prefix+code),)
+    rows=[(Button(text=("✓ " if lang==code else "")+name,callback_data=prefix+code,style="success" if lang==code else None),)
           for code,name in (("pt","🇧🇷 Português"),("en","🇬🇧 English"),("es","🇪🇸 Español"))]
     rows.append((button(lang,"home_button","grp:home" if group_mode else "ui:home"),))
     return kb(*rows)
@@ -81,23 +83,23 @@ async def start(m,pool,bot):
         state=await subscription_state(bot,m.from_user.id)
         if state!="allowed":
             text,keys=subscription_screen(lang,state)
-            return await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
-        await m.answer(home_text(lang),parse_mode="HTML",reply_markup=home(lang,(await bot.me()).username),protect_content=True)
+            return await answer_menu(m,text,keys)
+        await answer_menu(m,home_text(lang),home(lang,(await bot.me()).username))
     elif m.chat.type in {"group","supergroup"}:
         await ensure_group(pool,bot,m.chat.id,lang)
-        await m.answer(tr(lang,"group_help"),parse_mode="HTML",reply_markup=kb((Button(text=tr(lang,"private_button"),url=f"https://t.me/{(await bot.me()).username}"),)))
+        await answer_menu(m,tr(lang,"group_help"),kb((Button(text=tr(lang,"private_button"),url=f"https://t.me/{(await bot.me()).username}",style="primary"),)),protect_content=False)
 
 @router.message(private,Command("privacy","privacidade"))
 async def privacy(m,pool,config):
     if usable(m):
         lang=await lang_for(pool,m)
-        await m.answer(tr(lang,"privacy",days=config.retention_days),parse_mode="HTML",reply_markup=privacy_keys(lang),protect_content=True)
+        await answer_menu(m,tr(lang,"privacy",days=config.retention_days),privacy_keys(lang))
 
 @router.message(private,Command("lang","idioma"))
 async def private_language(m,pool):
     if usable(m):
         lang=await lang_for(pool,m)
-        await m.answer(tr(lang,"language_screen"),parse_mode="HTML",reply_markup=languages(lang),protect_content=True)
+        await answer_menu(m,tr(lang,"language_screen"),languages(lang))
 
 @router.message(group,Command("settings","config","configuracoes","lang","idioma"))
 async def settings(m,bot,pool):
@@ -107,7 +109,7 @@ async def settings(m,bot,pool):
         return await m.answer(tr(lang,"admin"))
     await ensure_group(pool,bot,m.chat.id,lang)
     text,keys=await render_group(pool,m.chat.id,lang)
-    await m.answer(text,parse_mode="HTML",reply_markup=keys)
+    await answer_menu(m,text,keys,protect_content=False)
 
 @router.callback_query(F.data.startswith("grp:"))
 async def group_menu(q,pool,bot):
@@ -146,13 +148,10 @@ async def history(m,pool):
             await m.answer(tr(lang,"empty"),reply_markup=back(lang),protect_content=True)
     else:
         text,keys=await page(pool,m.from_user.id,lang,0)
-        await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
+        await answer_menu(m,text,keys)
 
 async def edit(m,text,keys):
-    try:
-        await m.edit_text(text,parse_mode="HTML",reply_markup=keys)
-    except TelegramBadRequest as e:
-        if "message is not modified" not in str(e).lower(): raise
+    await edit_menu(m,text,keys)
 
 @router.callback_query(F.data.startswith("ui:"))
 async def menu(q,pool,config,bot):
@@ -170,8 +169,8 @@ async def menu(q,pool,config,bot):
         state=await subscription_state(bot,uid)
         if state!="allowed":
             text,keys=subscription_screen(lang,state)
-            if m.text is None:
-                await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
+            if not editable_menu(m):
+                await answer_menu(m,text,keys)
             else:
                 await edit(m,text,keys)
             return
@@ -200,8 +199,8 @@ async def menu(q,pool,config,bot):
         text,keys=home_text(lang),home(lang,username)
     else: return
     # Document messages cannot be edited as text.
-    if m.text is None:
-        await m.answer(text,parse_mode="HTML",reply_markup=keys,protect_content=True)
+    if not editable_menu(m):
+        await answer_menu(m,text,keys)
     else:
         await edit(m,text,keys)
 
@@ -223,7 +222,7 @@ async def membership(event,pool,event_update,bot):
 async def send_change(m,lang,changes):
     args=(lang,m.from_user.first_name,m.from_user.id,changes,m.date)
     username=(await m.bot.me()).username
-    markup=kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true"),))
+    markup=kb((Button(text=tr(lang,"add_group"),url=f"https://t.me/{username}?startgroup=true",style="success"),))
     try:
         await m.answer(change_text(*args),parse_mode="HTML",protect_content=True,reply_markup=markup)
     except TelegramBadRequest as exc:
