@@ -220,6 +220,16 @@ async def membership(event,pool,event_update,bot):
           WHERE groups.membership_update < EXCLUDED.membership_update""",event.chat.id,lang,present,event_update.update_id)
     if present: await group_notice(pool,bot,event.chat.id,lang)
 
+async def send_change(m,lang,changes):
+    args=(lang,m.from_user.first_name,m.from_user.id,changes,m.date)
+    try:
+        await m.answer(change_text(*args),parse_mode="HTML",protect_content=True)
+    except TelegramBadRequest as exc:
+        error=str(exc).lower()
+        if not any(marker in error for marker in ("custom emoji","custom_emoji","tg-emoji","can't parse entities","can't use emoji")):
+            raise
+        await m.answer(change_text(*args,premium=False),parse_mode="HTML",protect_content=True)
+
 @router.message(group)
 async def tracker(m,pool,event_update,bot):
     if not usable(m): return
@@ -228,8 +238,8 @@ async def tracker(m,pool,event_update,bot):
     result=await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
     if result:
         lang,changes=result
-        await m.answer(change_text(lang,m.from_user.first_name,m.from_user.id,changes,m.date),parse_mode="HTML",protect_content=True)
+        await send_change(m,lang,changes)
     photo=await check_photo(pool,bot,m.chat.id,m.from_user.id)
     if photo:
         lang,old,new=photo
-        await m.answer(change_text(lang,m.from_user.first_name,m.from_user.id,[("photo",old,new)],m.date),parse_mode="HTML",protect_content=True)
+        await send_change(m,lang,[("photo",old,new)])

@@ -7,10 +7,13 @@ def format_alert_date(when,lang):
     date=when.astimezone(timezone.utc)
     return date.strftime("%m/%d/%Y %H:%M:%S UTC" if language(lang)=="en" else "%d/%m/%Y %H:%M:%S UTC")
 
-def change_text(lang,first_name,user_id,changes,when):
+SIREN_EMOJI_ID = '5069257617801479497'
+
+def change_text(lang,first_name,user_id,changes,when,*,premium=True):
     date=format_alert_date(when,lang)
+    siren=f'<tg-emoji emoji-id="{SIREN_EMOJI_ID}">🚨</tg-emoji>' if premium else "🚨"
     sections=[
-        f"🚨 <b>{tr(lang,'change')}</b>",
+        f"{siren} <b>{tr(lang,'change')}</b>",
         f"{tr(lang,'alert_user')} <b>{escape(first_name or '—')}</b>\n{tr(lang,'alert_id')} <code>{int(user_id)}</code>",
         f"<b>{tr(lang,'alert_changed')}</b>",
     ]

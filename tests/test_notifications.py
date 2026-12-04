@@ -6,7 +6,7 @@ class NotificationTest(unittest.TestCase):
     def setUp(self):
         self.when=datetime(2026,12,4,11,30,tzinfo=timezone.utc)
     def test_legacy_layout(self):
-        text=change_text("pt","Gabriel",123,[("first_name","Gabriel","Gabriel Henrique"),("username","old","new")],self.when)
+        text=change_text("pt","Gabriel",123,[("first_name","Gabriel","Gabriel Henrique"),("username","old","new")],self.when,premium=False)
         self.assertEqual(text,"🚨 <b>Alteração de perfil detectada</b>\n\n👤 Usuário: <b>Gabriel</b>\n🆔 ID: <code>123</code>\n\n<b>Alterações detectadas:</b>\n\n🖊 <b>Nome</b>\n🕒 04/12/2026 11:30:00 UTC\nAnterior: Gabriel\nAtual: Gabriel Henrique\n\n🖊 <b>Username</b>\n🕒 04/12/2026 11:30:00 UTC\nAnterior: old\nAtual: new")
     def test_escape_and_empty(self):
         text=change_text("en","<x>",123,[("last_name","", "& <b>")],self.when)
@@ -32,3 +32,11 @@ class NotificationTest(unittest.TestCase):
         self.assertIn("Atual: B",text)
         self.assertIn("A foto de perfil foi alterada.",text)
         self.assertEqual(text.count("Anterior:"),1)
+
+    def test_premium_siren(self):
+        for lang in ("pt","en","es"):
+            text=change_text(lang,"Test",123,[("first_name","A","B")],self.when)
+            self.assertTrue(text.startswith('<tg-emoji emoji-id="5069257617801479497">🚨</tg-emoji>'))
+            plain=change_text(lang,"Test",123,[("first_name","A","B")],self.when,premium=False)
+            self.assertTrue(plain.startswith("🚨 "))
+            self.assertNotIn("<tg-emoji",plain)
