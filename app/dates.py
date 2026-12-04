@@ -17,5 +17,4 @@ def format_date(when, lang):
         when = when.replace(tzinfo=timezone.utc)
     local = when.astimezone(ZoneInfo(ZONES[lang]))
     pattern = "%m/%d/%Y %H:%M:%S" if lang == "en" else "%d/%m/%Y %H:%M:%S"
-    offset = local.strftime("%z")
-    return f"{local.strftime(pattern)} (UTC{offset[:3]}:{offset[3:]})"
+    return local.strftime(pattern)

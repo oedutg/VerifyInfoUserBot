@@ -76,4 +76,4 @@ Menus privados e administrativos, histórico e configuração do grupo usam send
 
 ## Horários
 
-Notificações usam o idioma do grupo; histórico pessoal e exportação TXT usam o idioma escolhido pelo titular. Os fusos regionais padrão são America/Sao_Paulo (pt), America/New_York (en) e Europe/Madrid (es), com horário de verão conforme a base IANA. O deslocamento UTC aparece em cada data. Idioma não identifica a localização do usuário. Os timestamps no PostgreSQL permanecem inalterados, inclusive no histórico importado.
+Notificações usam o idioma do grupo; histórico pessoal e exportação TXT usam o idioma escolhido pelo titular. Os fusos regionais padrão são America/Sao_Paulo (pt), America/New_York (en) e Europe/Madrid (es), com horário de verão conforme a base IANA. A exibição contém somente a data e a hora local, sem sufixo UTC. Idioma não identifica a localização do usuário. Os timestamps no PostgreSQL permanecem inalterados, inclusive no histórico importado.
