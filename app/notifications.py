@@ -25,12 +25,13 @@ def change_text(lang,first_name,user_id,changes,when,*,premium=True):
                 f"{tr(lang,key)}"
             )
             continue
-        before=display_value(lang,field,old) if old is not None else tr(lang,'alert_previous_private')
+        # Older queued entries may have a redacted previous value. Do not invent it.
+        before_line=(f"{tr(lang,'alert_before')} {escape(display_value(lang,field,old))}\n" if old is not None else "")
         after=display_value(lang,field,new)
         sections.append(
             f"🖊 <b>{escape(tr(lang,'alert_username' if field=='username' else field))}</b>\n"
             f"🕒 {date}\n"
-            f"{tr(lang,'alert_before')} {escape(before)}\n"
+            f"{before_line}"
             f"{tr(lang,'alert_after')} {escape(after)}"
         )
     return "\n\n".join(sections)

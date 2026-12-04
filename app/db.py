@@ -23,10 +23,6 @@ def differences(baseline,current):
         return []
     return [(field,baseline[field],val) for field,val in zip(FIELDS,current) if baseline[field]!=val]
 
-def public_changes(changes,local):
-    # A prior value observed solely elsewhere must not be published here.
-    return [(field,old if local and local[field]==old else None,new) for field,old,new in changes]
-
 async def observe(pool, chat_id, user, update_id, observed_at):
     async with pool.acquire() as conn, conn.transaction():
         # Serialize observations across groups, including concurrent first messages.
@@ -47,7 +43,7 @@ async def observe(pool, chat_id, user, update_id, observed_at):
             return None
         current=values(user)
         changes=differences(baseline,current)
-        alerts=selected(public_changes(changes,local),group)
+        alerts=selected(changes,group)
         now=int(time.time())
         await conn.execute("""INSERT INTO profiles(chat_id,user_id,first_name,last_name,username,seen_at,last_update,last_alert)
             VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $8 THEN $9 ELSE 0 END)

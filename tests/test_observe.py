@@ -35,12 +35,16 @@ class ObserveTests(unittest.IsolatedAsyncioTestCase):
         pool,c=self.setup_pool(alerts=False)
         self.assertIsNone(await observe(pool,-100123,self.user(),11,100))
         c.executemany.assert_awaited_once()
-    async def test_new_group_detects_change_without_disclosing_other_group_value(self):
+    async def test_new_group_detects_change_with_previous_value(self):
         pool,c=self.setup_pool(local=False)
         result=await observe(pool,-100999,self.user(),11,100)
-        self.assertEqual(result,("pt",[("last_name",None,"")]))
+        self.assertEqual(result,("pt",[("last_name","-","")]))
         self.assertEqual(c.executemany.call_args.args[1][0][3],"-")
-        self.assertIn("Valor anterior não exibido",change_text("pt","Eduardo",123,result[1],100))
+        self.assertIn("⬅️ -",change_text("pt","Eduardo",123,result[1],100))
+    def test_old_redacted_payload_omits_before_line(self):
+        text=change_text("pt","Eduardo",123,[("last_name",None,"Teste")],100)
+        self.assertNotIn("⬅️",text)
+        self.assertIn("➡️ Teste",text)
     async def test_other_group_same_state_not_repeated(self):
         pool,c=self.setup_pool(same=True)
         self.assertIsNone(await observe(pool,-100999,self.user(),11,100))

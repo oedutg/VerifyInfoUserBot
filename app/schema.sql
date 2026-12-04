@@ -134,3 +134,11 @@ WITH first_run AS (
 )
 UPDATE groups SET notice_sent=false,notice_attempt_at=0
 WHERE enabled AND notice_sent AND EXISTS (SELECT 1 FROM first_run);
+
+-- Notify groups of the revised alert format before further live observations.
+WITH first_run AS (
+    INSERT INTO completed_migrations(name) VALUES('live_cross_group_values_notice_v2')
+    ON CONFLICT DO NOTHING RETURNING name
+)
+UPDATE groups SET notice_sent=false,notice_attempt_at=0
+WHERE enabled AND notice_sent AND EXISTS (SELECT 1 FROM first_run);
