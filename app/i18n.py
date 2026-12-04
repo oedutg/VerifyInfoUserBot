@@ -68,7 +68,10 @@ MESSAGES = {
         "alert_id": "🆔 ID:",
         "alert_changed": "Alterações detectadas:",
         "alert_before": "Anterior:",
-        "alert_after": "Atual:"
+        "alert_after": "Atual:",
+        "alert_photo_updated": "A foto de perfil foi alterada.",
+        "alert_photo_hidden": "A foto de perfil deixou de estar visível para o bot.",
+        "alert_photo_visible": "Uma foto de perfil voltou a ficar visível para o bot."
     },
     "en": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nA moderation tool that observes name and username changes in Telegram groups.\n\nAdd the bot to a group to start automatically. View your records in your personal history.",
@@ -139,7 +142,10 @@ MESSAGES = {
         "alert_id": "🆔 ID:",
         "alert_changed": "Detected changes:",
         "alert_before": "Previous:",
-        "alert_after": "Current:"
+        "alert_after": "Current:",
+        "alert_photo_updated": "The profile photo has changed.",
+        "alert_photo_hidden": "The profile photo is no longer visible to the bot.",
+        "alert_photo_visible": "A profile photo is visible to the bot again."
     },
     "es": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nHerramienta de moderación que observa cambios de nombres y usuarios en grupos de Telegram.\n\nAñade el bot a un grupo para iniciar automáticamente. Consulta tus registros en tu historial personal.",
@@ -210,7 +216,10 @@ MESSAGES = {
         "alert_id": "🆔 ID:",
         "alert_changed": "Cambios detectados:",
         "alert_before": "Anterior:",
-        "alert_after": "Actual:"
+        "alert_after": "Actual:",
+        "alert_photo_updated": "La foto de perfil ha cambiado.",
+        "alert_photo_hidden": "La foto de perfil ya no es visible para el bot.",
+        "alert_photo_visible": "Una foto de perfil vuelve a ser visible para el bot."
     }
 }
 

@@ -15,10 +15,16 @@ def change_text(lang,first_name,user_id,changes,when):
         f"<b>{tr(lang,'alert_changed')}</b>",
     ]
     for field,old,new in changes:
+        if field=="photo":
+            key="alert_photo_hidden" if new=="absent" else ("alert_photo_visible" if old=="absent" else "alert_photo_updated")
+            sections.append(
+                f"📷 <b>{escape(tr(lang,field))}</b>\n"
+                f"🕒 {date}\n"
+                f"{tr(lang,key)}"
+            )
+            continue
         before=display_value(lang,field,old)
         after=display_value(lang,field,new)
-        if field=="photo" and old=="present" and new=="updated":
-            before="📷"
         sections.append(
             f"🖊 <b>{escape(tr(lang,field))}</b>\n"
             f"🕒 {date}\n"

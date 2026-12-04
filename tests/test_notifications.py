@@ -15,5 +15,20 @@ class NotificationTest(unittest.TestCase):
         self.assertIn("Current: &amp; &lt;b&gt;",text)
     def test_photo(self):
         text=change_text("es","Test",123,[("photo","present","updated")],self.when)
-        self.assertIn("Anterior: 📷",text)
-        self.assertIn("Actual: Foto actualizada",text)
+        self.assertIn("📷 <b>Foto de perfil</b>",text)
+        self.assertIn("La foto de perfil ha cambiado.",text)
+        self.assertNotIn("Anterior:",text)
+        self.assertNotIn("Actual:",text)
+
+    def test_photo_visibility(self):
+        text=change_text("pt","Test",123,[("photo","present","absent")],self.when)
+        self.assertIn("deixou de estar visível para o bot",text)
+        text=change_text("en","Test",123,[("photo","absent","updated")],self.when)
+        self.assertIn("visible to the bot again",text)
+
+    def test_mixed_changes(self):
+        text=change_text("pt","Test",123,[("first_name","A","B"),("photo","present","updated")],self.when)
+        self.assertIn("Anterior: A",text)
+        self.assertIn("Atual: B",text)
+        self.assertIn("A foto de perfil foi alterada.",text)
+        self.assertEqual(text.count("Anterior:"),1)
