@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from html import escape
 import os
 from aiogram.types import InlineKeyboardButton as Button, InlineKeyboardMarkup, WebAppInfo, BufferedInputFile
-from .i18n import tr
+from .i18n import tr, display_value
 
 PAGE_SIZE = 5
 
@@ -24,8 +24,8 @@ def home(lang):
 def history_line(lang,r):
     date=datetime.fromtimestamp(r["observed_at"],timezone.utc).strftime("%d/%m/%Y, %H:%M:%S UTC")
     return (f"🖊 <b>{escape(tr(lang,r['field']))}</b> · {date}\n"
-            f"⬅️ <b>{tr(lang,'before')}:</b> {escape(r['before_value'] or '—')}\n"
-            f"➡️ <b>{tr(lang,'after')}:</b> {escape(r['after_value'] or '—')}")
+            f"⬅️ <b>{tr(lang,'before')}:</b> {escape(display_value(lang,r['field'],r['before_value']))}\n"
+            f"➡️ <b>{tr(lang,'after')}:</b> {escape(display_value(lang,r['field'],r['after_value']))}")
 
 async def page(pool, uid, lang, number):
     number=max(0,min(number,10000))
@@ -44,5 +44,5 @@ async def export_history(pool,uid,lang):
     async with pool.acquire() as c:
         rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT 5000",uid)
     if not rows: return None
-    blocks=[f"{tr(lang,r['field'])} · {datetime.fromtimestamp(r['observed_at'],timezone.utc):%Y-%m-%d %H:%M UTC}\n{tr(lang,'before')}: {r['before_value'] or '—'}\n{tr(lang,'after')}: {r['after_value'] or '—'}" for r in rows]
+    blocks=[f"{tr(lang,r['field'])} · {datetime.fromtimestamp(r['observed_at'],timezone.utc):%Y-%m-%d %H:%M UTC}\n{tr(lang,'before')}: {display_value(lang,r['field'],r['before_value'])}\n{tr(lang,'after')}: {display_value(lang,r['field'],r['after_value'])}" for r in rows]
     return BufferedInputFile("\n\n".join(blocks).encode(),filename="history.txt")

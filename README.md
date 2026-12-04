@@ -2,7 +2,7 @@
 
 Bot de moderação de perfis do Telegram, inspirado no SangMata, para hospedagem própria. Implementação independente em Python com Aiogram 3, PostgreSQL e Telegram Bot API Local.
 
-## Versão 0.2 — desenvolvimento
+## Versão 0.3 — desenvolvimento
 
 - Registra mudanças de nome, sobrenome e username observadas em mensagens de grupos habilitados.
 - Participação voluntária por grupo; /monitor on não inscreve membros automaticamente.
@@ -62,8 +62,16 @@ Para observar mensagens comuns, adicione o bot como administrador ou desative o 
 
 Menu privado com botões, histórico paginado, seleção de idioma persistente, confirmação de exclusão e configurações administrativas via /settings e /alerts on|off. Use python -m app status para consultar o webhook. Após atualizar, reinicie o processo Python e execute python -m app activate --confirm para incluir callback_query nos updates autorizados. Não é necessário reiniciar a Bot API local.
 
+## Fotos e Mini App (0.3)
+
+- /foto on ou /photo on habilita a checagem voluntária de foto por participante, por grupo; /foto off remove os eventos de foto naquele grupo. O bot verifica no máximo uma vez a cada 10 minutos quando recebe uma mensagem comum; a primeira verificação cria a referência. Não baixa nem guarda imagens. A API pode deixar de mostrar fotos por alterações de visibilidade, portanto uma foto ausente não prova que ela foi apagada.
+- A Mini App é um processo separado: `python -m app mini`, em 127.0.0.1:8082. Exponha exclusivamente esta porta via HTTPS (por exemplo, Altare Tunnel), configure MINI_APP_URL no .env e reinicie o bot. Configure o botão de menu pelo BotFather se desejado. A Mini App verifica a assinatura de initData e sua validade de 10 minutos, e consulta exclusivamente o histórico do titular. Reabra o aplicativo após expirar.
+- O histórico e os textos de foto usam tradução no momento da apresentação. Os horários do chat são exibidos em UTC, e na Mini App no fuso do aparelho.
+- Testes locais de autenticação: `python -m unittest discover -s tests -v`. Verificação de sintaxe: `python -m compileall -q app tests`.
+- Exportação TXT limitada aos 5.000 registros mais recentes; a Mini App e o menu paginam os resultados. Não há fila persistente de alertas.
+
 ## Em desenvolvimento
 
-Detecção de foto, Mini App, importador do Serverless, Supervisor e testes reais com Telegram ainda não integrados nesta revisão. O banco antigo não identifica os grupos de origem; sua migração precisa preservar essa limitação. Não use dados reais em testes ou publique backups. A entrega de notificações não possui fila persistente. Mantenha backups privados, principalmente em VPS temporárias.
+Importador do Serverless, Supervisor e testes reais com Telegram ainda não integrados nesta revisão. O banco antigo não identifica os grupos de origem; sua migração precisa preservar essa limitação. Não use dados reais em testes ou publique backups. A entrega de notificações não possui fila persistente. Mantenha backups privados, principalmente em VPS temporárias.
 
 Código disponibilizado sob licença MIT.

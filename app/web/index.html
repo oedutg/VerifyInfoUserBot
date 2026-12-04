@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VerifyInfoUserBot · History</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;margin:0;padding:20px;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#17202c)}main{max-width:620px;margin:auto}h1{font-size:24px}p,small{color:var(--tg-theme-hint-color,#666)}article{background:var(--tg-theme-secondary-bg-color,#f1f3f6);border-radius:12px;padding:14px;margin:10px 0;overflow-wrap:anywhere}button{border:0;border-radius:10px;padding:12px 16px;background:var(--tg-theme-button-color,#2481cc);color:var(--tg-theme-button-text-color,#fff);font:inherit}button:disabled{opacity:.5}#status{min-height:24px}strong{display:block;margin-bottom:8px}
+</style></head><body><main><h1 id="title">My history</h1><p id="subtitle">Only your own profile changes.</p><div id="status" role="status"></div><section id="records"></section><button id="more" hidden>Load more</button></main>
+<script>
+const tg=window.Telegram?.WebApp, locale=(tg?.initDataUnsafe?.user?.language_code||'en').split('-')[0];
+const strings={pt:['Meu histórico','Apenas suas próprias alterações de perfil.','Carregar mais','Carregando…','Nenhum registro.','Abra novamente pelo Telegram.','Nome','Sobrenome','Username','Foto','Antes','Depois','Foto presente','Sem foto visível','Foto atualizada'],en:['My history','Only your own profile changes.','Load more','Loading…','No records.','Reopen from Telegram.','First name','Last name','Username','Photo','Before','After','Photo present','No visible photo','Photo updated'],es:['Mi historial','Solo tus propios cambios de perfil.','Cargar más','Cargando…','Sin registros.','Vuelve a abrir desde Telegram.','Nombre','Apellido','Usuario','Foto','Antes','Después','Foto presente','Sin foto visible','Foto actualizada']};
+const t=strings[locale]||strings.en;
+const el=id=>document.getElementById(id),more=el('more'),status=el('status'),records=el('records');
+el('title').textContent=t[0];el('subtitle').textContent=t[1];more.textContent=t[2];
+let offset=0;
+const fields={first_name:t[6],last_name:t[7],username:t[8],photo:t[9]}, photo={present:t[12],absent:t[13],updated:t[14]};
+function add(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+async function load(){
+  if(!tg?.initData){status.textContent=t[5];return}
+  more.disabled=true;status.textContent=t[3];
+  try{
+    const r=await fetch('/api/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,offset}),cache:'no-store'});
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    for(const row of data.rows){
+      const card=add('article','',records);
+      add('strong',fields[row.field]||row.field,card);
+      add('small',new Date(row.observed_at*1000).toLocaleString(),card);
+      const val=v=>row.field==='photo'?(photo[v]||'—'):(v||'—');
+      add('div',t[10]+': '+val(row.before_value),card);
+      add('div',t[11]+': '+val(row.after_value),card);
+    }
+    offset+=data.rows.length;more.hidden=!data.more;status.textContent=offset?'':t[4];
+  }catch{status.textContent=t[5];more.hidden=true}
+  finally{more.disabled=false}
+}
+more.addEventListener('click',load);tg?.ready();tg?.expand();load();
+</script></body></html>

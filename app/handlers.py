@@ -5,7 +5,8 @@ from aiogram.types import BufferedInputFile, Message, InlineKeyboardButton as Bu
 from .ui import kb, button, home, page, export_history
 from aiogram.exceptions import TelegramAPIError
 from .db import observe, values
-from .i18n import language, tr
+from .i18n import language, tr, display_value
+from .photo import set_photo, check_photo
 
 router = Router()
 group = F.chat.type.in_({"group", "supergroup"})
@@ -187,8 +188,19 @@ async def membership(event,pool):
     elif event.chat.type in {"group","supergroup"} and event.old_chat_member.status in {"left","kicked"}:
         await event.bot.send_message(event.chat.id,tr(language(event.from_user.language_code),"added"))
 
+@router.message(group, Command("photo","foto"))
+async def photo_command(m,pool):
+    if not usable(m): return
+    lang=await lang_for(pool,m)
+    args=m.text.split(maxsplit=1)
+    if len(args)!=2 or args[1].lower() not in {"on","off"}:
+        return await m.answer(tr(lang,"photo_usage"))
+    enabled=args[1].lower()=="on"
+    ok=await set_photo(pool,m.chat.id,m.from_user.id,enabled)
+    await m.answer(tr(lang,("photo_on" if enabled else "photo_off") if ok else "photo_usage"))
+
 @router.message(group)
-async def tracker(m,pool,event_update):
+async def tracker(m,pool,event_update,bot):
     if not usable(m):
         return
     result=await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
@@ -197,3 +209,7 @@ async def tracker(m,pool,event_update):
         lines=[f"🔔 {tr(lang,'change')} — {m.from_user.first_name}"]
         lines.extend(f"{tr(lang,field)}: {old or '—'} → {new or '—'}" for field,old,new in changes)
         await m.answer("\n".join(lines),protect_content=True)
+    photo=await check_photo(pool,bot,m.chat.id,m.from_user.id)
+    if photo:
+        lang,old,new=photo
+        await m.answer(f"🔔 {tr(lang,'change')} — {m.from_user.first_name}\n{tr(lang,'photo')}: {display_value(lang,'photo',old)} → {display_value(lang,'photo',new)}",protect_content=True)

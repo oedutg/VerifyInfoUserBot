@@ -34,3 +34,17 @@ CREATE TABLE IF NOT EXISTS user_settings (
     lang text NOT NULL CHECK (lang IN ('pt','en','es'))
 );
 CREATE INDEX IF NOT EXISTS changes_owner_page ON changes(user_id,observed_at DESC,id DESC);
+
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS photo_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS photo_fingerprint text;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_photo_check bigint NOT NULL DEFAULT 0;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS photo_epoch bigint NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='changes'::regclass
+      AND conname='changes_field_check' AND pg_get_constraintdef(oid) NOT LIKE '%photo%') THEN
+    ALTER TABLE changes DROP CONSTRAINT changes_field_check;
+    ALTER TABLE changes ADD CONSTRAINT changes_field_check
+      CHECK (field IN ('first_name','last_name','username','photo'));
+  END IF;
+END $$;

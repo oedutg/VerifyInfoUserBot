@@ -51,3 +51,17 @@ EXTRA = {
 }
 for code, strings in EXTRA.items():
     MESSAGES[code].update(strings)
+
+PHOTO = {
+    "pt": dict(photo="Foto de perfil",present="Foto presente",absent="Sem foto visível",updated="Foto atualizada",photo_on="Verificação opcional de foto ativada. Não armazenamos imagens, apenas um identificador técnico e o evento de mudança.",photo_off="Verificação de foto desativada; histórico de foto excluído neste grupo.",photo_usage="Use /foto on ou /foto off. É necessário aderir com /participar primeiro."),
+    "en": dict(photo="Profile photo",present="Photo present",absent="No visible photo",updated="Photo updated",photo_on="Optional photo checks enabled. We store no images, only a technical fingerprint and change events.",photo_off="Photo checks disabled; photo history deleted in this group.",photo_usage="Use /photo on or /photo off. First join with /optin."),
+    "es": dict(photo="Foto de perfil",present="Foto presente",absent="Sin foto visible",updated="Foto actualizada",photo_on="Verificación opcional de foto activada. No guardamos imágenes, solo una huella técnica y eventos de cambio.",photo_off="Verificación de foto desactivada; historial de fotos borrado en este grupo.",photo_usage="Usa /foto on o /foto off. Primero participa con /optin."),
+}
+for code,strings in PHOTO.items():
+    MESSAGES[code].update(strings)
+    MESSAGES[code]["privacy"] += " " + strings["photo_usage"]
+
+def display_value(lang,field,value):
+    if field=="photo" and value in {"present","absent","updated"}:
+        return tr(lang,value)
+    return value or "—"

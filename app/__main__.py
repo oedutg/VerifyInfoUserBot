@@ -84,7 +84,7 @@ async def command(args,config):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("command",choices=["serve","check-db","activate","status"])
+    parser.add_argument("command",choices=["serve","check-db","activate","status","mini"])
     parser.add_argument("--confirm",action="store_true")
     args=parser.parse_args()
     if args.command=="activate" and not args.confirm:
@@ -93,6 +93,9 @@ def main():
     logging.basicConfig(level=logging.WARNING)
     if args.command=="serve":
         web.run_app(build(config),host="127.0.0.1",port=config.port,access_log=None)
+    elif args.command=="mini":
+        from .mini import serve
+        serve(config)
     else:
         asyncio.run(command(args,config))
 
