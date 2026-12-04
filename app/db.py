@@ -34,7 +34,7 @@ async def observe(pool, chat_id, user, update_id, observed_at):
         current = values(user)
         changes = [(field, row[field], val) for field, val in zip(fields, current) if row[field] != val]
         now = int(time.time())
-        alert = group['alerts'] and bool(changes) and now - row["last_alert"] >= 300
+        alert = group['alerts'] and bool(changes)
         await conn.execute(
             """UPDATE profiles SET first_name=$3,last_name=$4,username=$5,
             seen_at=$6,last_update=$7,last_alert=CASE WHEN $8 THEN $9 ELSE last_alert END

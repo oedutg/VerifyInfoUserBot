@@ -45,6 +45,6 @@ async def check_photo(pool,bot,chat_id,uid):
         before="present" if old else "absent"
         after="updated" if fingerprint else "absent"
         await c.execute("INSERT INTO changes(chat_id,user_id,field,before_value,after_value,observed_at) VALUES($1,$2,'photo',$3,$4,$5)",chat_id,uid,before,after,now)
-        if group["alerts"] and now-profile["last_alert"]>=300:
+        if group["alerts"]:
             await c.execute("UPDATE profiles SET last_alert=$3 WHERE chat_id=$1 AND user_id=$2",chat_id,uid,now)
             return group["lang"],before,after

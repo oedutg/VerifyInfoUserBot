@@ -6,7 +6,7 @@ Bot de moderação de perfis do Telegram, inspirado no SangMata. Python, Aiogram
 
 - Adicionar o bot a um grupo inicia a verificação automaticamente, após o aviso de monitoramento. Não há comandos públicos de ativação, pausa ou exclusão.
 - A primeira mensagem comum de uma conta cria uma referência dos campos visíveis (nome, sobrenome e username); observações posteriores registram diferenças. Bots e remetentes anônimos não são monitorados. Não há varredura de membros, coleta de mensagens privadas ou pesquisa global de pessoas.
-- Os avisos são enviados apenas no grupo de origem e o histórico pessoal fica no privado. Os registros são separados por grupo. A verificação de fotos já autorizada em versões anteriores é preservada; não são feitas novas ativações automáticas de foto.
+- Cada alteração observada gera aviso sem intervalo artificial entre notificações, se os alertas do grupo estiverem ativos. Updates repetidos ou antigos não geram novos registros. Os avisos são enviados apenas no grupo de origem e o histórico pessoal fica no privado. Os registros são separados por grupo. A verificação de fotos já autorizada em versões anteriores é preservada; não são feitas novas ativações automáticas de foto.
 - O bot informa como contatar a administração sobre dados. A exclusão administrativa impede nova coleta da conta (mantendo apenas o ID necessário à exclusão), e exclusões e pedidos pendentes de versões anteriores são respeitados.
 - Menus independentes de início, histórico, idioma, ajuda, privacidade, configurações do grupo e administração. Idiomas: português, inglês e espanhol.
 - A Mini App usa autenticação de initData e histórico do titular. Sem armazenamento de imagens.
