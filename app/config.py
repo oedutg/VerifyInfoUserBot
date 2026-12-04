@@ -36,3 +36,14 @@ class Config:
                 and 1 <= c.retention_days <= 3650):
             raise ValueError("Invalid configuration limits")
         return c
+
+def parse_admin_ids(raw):
+    if not raw.strip():
+        return frozenset()
+    parts = [item.strip() for item in raw.split(",")]
+    if any(not re.fullmatch(r"[0-9]{1,19}", item) or not 0 < int(item) < 2**63 for item in parts):
+        raise ValueError("ADMIN_IDS must contain comma-separated positive Telegram user IDs")
+    return frozenset(map(int, parts))
+
+def is_bot_admin(user_id):
+    return user_id in parse_admin_ids(os.getenv("ADMIN_IDS", ""))

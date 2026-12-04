@@ -48,3 +48,10 @@ BEGIN
       CHECK (field IN ('first_name','last_name','username','photo'));
   END IF;
 END $$;
+
+-- v0.4: pausing is separate from deletion.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS active boolean NOT NULL DEFAULT true;
+CREATE TABLE IF NOT EXISTS removal_requests (
+    user_id bigint PRIMARY KEY,
+    requested_at timestamptz NOT NULL DEFAULT now()
+);

@@ -1,3 +1,4 @@
+from html import escape
 from datetime import datetime, timezone
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
@@ -7,6 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from .db import observe, values
 from .i18n import language, tr, display_value
 from .photo import set_photo, check_photo
+from .admin import request_removal
 
 router = Router()
 group = F.chat.type.in_({"group", "supergroup"})
@@ -32,14 +34,14 @@ async def start(m, pool):
     if usable(m):
         lang=await lang_for(pool,m)
         if m.chat.type=="private":
-            await m.answer(tr(lang,"home")+"\n\n"+tr(lang,"help"),reply_markup=home(lang))
+            await m.answer(tr(lang,"home")+"\n\n"+tr(lang,"help"),parse_mode="HTML",reply_markup=home(lang))
         else:
-            await m.answer(tr(lang,"help"))
+            await m.answer(tr(lang,"group_help"),parse_mode="HTML")
 
 @router.message(Command("privacy", "privacidade"))
 async def privacy(m, pool, config):
     if usable(m):
-        await m.answer(tr(await lang_for(pool,m), "privacy", days=config.retention_days))
+        await m.answer(tr(await lang_for(pool,m), "privacy", days=config.retention_days),parse_mode="HTML")
 
 @router.message(F.chat.type=="private", Command("lang","idioma"))
 async def private_language(m,pool):
@@ -78,9 +80,7 @@ async def configure(m, bot, pool):
     if command == "/monitor" and arg in {"on","off"}:
         async with pool.acquire() as c, c.transaction():
             await c.execute("INSERT INTO groups(chat_id,lang,enabled) VALUES($1,$2,$3) ON CONFLICT(chat_id) DO UPDATE SET enabled=EXCLUDED.enabled",cid,lang,arg=="on")
-            if arg=="off":
-                await c.execute("DELETE FROM profiles WHERE chat_id=$1",cid)
-        await m.answer(tr(lang,"enabled" if arg=="on" else "disabled"))
+        await m.answer(tr(lang,"enabled" if arg=="on" else "disabled"),parse_mode="HTML")
     elif command != "/monitor" and arg in {"pt","en","es"}:
         async with pool.acquire() as c:
             await c.execute("INSERT INTO groups(chat_id,lang) VALUES($1,$2) ON CONFLICT(chat_id) DO UPDATE SET lang=EXCLUDED.lang",cid,arg)
@@ -101,26 +101,23 @@ async def consent(m, pool, event_update):
             enabled=await c.fetchval("SELECT enabled FROM groups WHERE chat_id=$1 FOR SHARE",cid)
             if not enabled:
                 result="inactive"
+            elif await c.fetchval("SELECT EXISTS(SELECT 1 FROM removal_requests WHERE user_id=$1)",uid):
+                result="request_pending"
             else:
-                await c.execute("INSERT INTO profiles(chat_id,user_id,first_name,last_name,username,seen_at,last_update) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",cid,uid,*values(m.from_user),int(m.date.timestamp()),event_update.update_id)
+                await c.execute("INSERT INTO profiles(chat_id,user_id,first_name,last_name,username,seen_at,last_update) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(chat_id,user_id) DO UPDATE SET active=true,first_name=EXCLUDED.first_name,last_name=EXCLUDED.last_name,username=EXCLUDED.username,seen_at=EXCLUDED.seen_at,last_update=EXCLUDED.last_update,photo_enabled=false,photo_fingerprint=NULL,photo_epoch=profiles.photo_epoch+1 WHERE NOT profiles.active",cid,uid,*values(m.from_user),int(m.date.timestamp()),event_update.update_id)
                 result="joined"
         else:
-            await c.execute("DELETE FROM profiles WHERE chat_id=$1 AND user_id=$2",cid,uid)
+            await c.execute("UPDATE profiles SET active=false,photo_enabled=false,photo_fingerprint=NULL,photo_epoch=photo_epoch+1 WHERE chat_id=$1 AND user_id=$2",cid,uid)
             result="left"
     await m.answer(tr(lang,result))
 
-@router.message(Command("forget","esquecer"))
+@router.message(Command("forget","esquecer","removal","remocao"))
 async def forget(m,pool):
-    if not usable(m):
-        return
+    if not usable(m): return
     lang=await lang_for(pool,m)
     if m.chat.type!="private":
         return await m.answer(tr(lang,"private"))
-    async with pool.acquire() as c,c.transaction():
-        await c.execute("SELECT pg_advisory_xact_lock($1)",m.from_user.id)
-        await c.execute("DELETE FROM profiles WHERE user_id=$1",m.from_user.id)
-        await c.execute("DELETE FROM user_settings WHERE user_id=$1",m.from_user.id)
-    await m.answer(tr(lang,"forgotten"))
+    await m.answer(tr(lang,"request_confirm"),reply_markup=kb((button(lang,"request_send","ui:request:yes"),button(lang,"cancel","ui:home"))))
 
 @router.message(Command("history","historico","export","exportar"))
 async def history(m,pool):
@@ -163,20 +160,17 @@ async def menu(q,pool,config):
         text,keys=tr(lang,"home"),home(lang)
     elif action=="privacy":
         text,keys=tr(lang,"privacy",days=config.retention_days),kb((button(lang,"home_button","ui:home"),))
-    elif action=="erase":
-        text,keys=tr(lang,"confirm"),kb((button(lang,"yes","ui:erase:yes"),button(lang,"cancel","ui:home")))
-    elif action=="erase:yes":
-        async with pool.acquire() as c,c.transaction():
-            await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
-            await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
-            await c.execute("DELETE FROM user_settings WHERE user_id=$1",uid)
-        text,keys=tr(lang,"forgotten"),home(lang)
+    elif action in {"request","erase","erase:yes"}:
+        text,keys=tr(lang,"request_confirm"),kb((button(lang,"request_send","ui:request:yes"),button(lang,"cancel","ui:home")))
+    elif action=="request:yes":
+        await request_removal(pool,uid)
+        text,keys=tr(lang,"request_received"),home(lang)
     elif action=="home":
         text,keys=tr(lang,"home"),home(lang)
     else: return
     from aiogram.exceptions import TelegramBadRequest
     try:
-        await m.edit_text(text,parse_mode="HTML" if action.startswith("h:") else None,reply_markup=keys)
+        await m.edit_text(text,parse_mode="HTML" if action.startswith("h:") or action in {"home","privacy"} or action.startswith("lang:") else None,reply_markup=keys)
     except TelegramBadRequest as e:
         if "message is not modified" not in str(e).lower(): raise
 
@@ -184,7 +178,7 @@ async def menu(q,pool,config):
 async def membership(event,pool):
     if event.chat.type in {"group","supergroup"} and event.new_chat_member.status in {"left","kicked"}:
         async with pool.acquire() as c:
-            await c.execute("DELETE FROM groups WHERE chat_id=$1",event.chat.id)
+            await c.execute("UPDATE groups SET enabled=false WHERE chat_id=$1",event.chat.id)
     elif event.chat.type in {"group","supergroup"} and event.old_chat_member.status in {"left","kicked"}:
         await event.bot.send_message(event.chat.id,tr(language(event.from_user.language_code),"added"))
 
@@ -206,10 +200,11 @@ async def tracker(m,pool,event_update,bot):
     result=await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
     if result:
         lang,changes=result
-        lines=[f"🔔 {tr(lang,'change')} — {m.from_user.first_name}"]
-        lines.extend(f"{tr(lang,field)}: {old or '—'} → {new or '—'}" for field,old,new in changes)
-        await m.answer("\n".join(lines),protect_content=True)
+        lines=[f"🔔 <b>{tr(lang,'change')}</b>",f"👤 {escape(m.from_user.first_name)}",""]
+        for field,old,new in changes:
+            lines.extend([f"<b>{tr(lang,field)}</b>",f"↳ {tr(lang,'before')}: {escape(old or '—')}",f"↳ {tr(lang,'after')}: {escape(new or '—')}",""])
+        await m.answer("\n".join(lines),parse_mode="HTML",protect_content=True)
     photo=await check_photo(pool,bot,m.chat.id,m.from_user.id)
     if photo:
         lang,old,new=photo
-        await m.answer(f"🔔 {tr(lang,'change')} — {m.from_user.first_name}\n{tr(lang,'photo')}: {display_value(lang,'photo',old)} → {display_value(lang,'photo',new)}",protect_content=True)
+        await m.answer(f"🔔 <b>{tr(lang,'change')}</b>\n👤 {escape(m.from_user.first_name)}\n\n<b>{tr(lang,'photo')}</b>\n↳ {tr(lang,'before')}: {escape(display_value(lang,'photo',old))}\n↳ {tr(lang,'after')}: {escape(display_value(lang,'photo',new))}",parse_mode="HTML",protect_content=True)

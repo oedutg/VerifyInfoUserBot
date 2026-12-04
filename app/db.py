@@ -28,7 +28,7 @@ async def observe(pool, chat_id, user, update_id, observed_at):
         if not group or not group["enabled"]:
             return None
         row = await conn.fetchrow("SELECT * FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE", chat_id, user.id)
-        if not row or observed_at < row["seen_at"] or (observed_at == row["seen_at"] and update_id <= row["last_update"]):
+        if not row or not row["active"] or observed_at < row["seen_at"] or (observed_at == row["seen_at"] and update_id <= row["last_update"]):
             return None
         fields = ("first_name", "last_name", "username")
         current = values(user)

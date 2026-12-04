@@ -15,7 +15,7 @@ def button(lang, label, data):
 def home(lang):
     rows=[(button(lang,"history_button","ui:h:0"),button(lang,"export_button","ui:export")),
           (button(lang,"language_button","ui:langs"),button(lang,"privacy_button","ui:privacy")),
-          (button(lang,"erase_button","ui:erase"),)]
+          (button(lang,"request_button","ui:request"),)]
     url=os.getenv("MINI_APP_URL","")
     if url.startswith("https://"):
         rows.append((Button(text=tr(lang,"mini"),web_app=WebAppInfo(url=url)),))
@@ -23,7 +23,7 @@ def home(lang):
 
 def history_line(lang,r):
     date=datetime.fromtimestamp(r["observed_at"],timezone.utc).strftime("%d/%m/%Y, %H:%M:%S UTC")
-    return (f"🖊 <b>{escape(tr(lang,r['field']))}</b> · {date}\n"
+    return (f"▫️ <b>{escape(tr(lang,r['field']))}</b> · {date}\n"
             f"⬅️ <b>{tr(lang,'before')}:</b> {escape(display_value(lang,r['field'],r['before_value']))}\n"
             f"➡️ <b>{tr(lang,'after')}:</b> {escape(display_value(lang,r['field'],r['after_value']))}")
 
@@ -36,7 +36,7 @@ async def page(pool, uid, lang, number):
     if len(rows)>PAGE_SIZE: nav.append(button(lang,"next",f"ui:h:{number+1}"))
     keys=[tuple(nav)] if nav else []
     keys.append((button(lang,"export_button","ui:export"),button(lang,"home_button","ui:home")))
-    title=f"<b>{tr(lang,'history_button')}</b> · {tr(lang,'page',page=number+1)}"
+    title=f"<b>{tr(lang,'history_title')}</b>\n{tr(lang,'page',page=number+1)}"
     text=title+"\n\n"+("\n\n".join(history_line(lang,r) for r in rows[:PAGE_SIZE]) if rows else tr(lang,"empty"))
     return text,kb(*keys)
 

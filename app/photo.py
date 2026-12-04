@@ -7,16 +7,15 @@ async def set_photo(pool,chat_id,uid,enabled):
         await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
         row=await c.fetchrow("""UPDATE profiles SET photo_enabled=$3,
           photo_fingerprint=NULL,last_photo_check=0,photo_epoch=photo_epoch+1
-          WHERE chat_id=$1 AND user_id=$2 RETURNING user_id""",chat_id,uid,enabled)
-        if not enabled:
-            await c.execute("DELETE FROM changes WHERE chat_id=$1 AND user_id=$2 AND field='photo'",chat_id,uid)
+          WHERE chat_id=$1 AND user_id=$2 AND active RETURNING user_id""",chat_id,uid,enabled)
         return bool(row)
 
 async def check_photo(pool,bot,chat_id,uid):
     now=int(time.time())
     async with pool.acquire() as c:
         row=await c.fetchrow("""UPDATE profiles SET last_photo_check=$3
-            WHERE chat_id=$1 AND user_id=$2 AND photo_enabled
+            WHERE chat_id=$1 AND user_id=$2 AND active AND photo_enabled
+            AND EXISTS (SELECT 1 FROM groups WHERE groups.chat_id=profiles.chat_id AND enabled)
             AND last_photo_check <= $3-600 RETURNING photo_epoch""",chat_id,uid,now)
     if not row:
         return
@@ -33,8 +32,8 @@ async def check_photo(pool,bot,chat_id,uid):
         await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
         group=await c.fetchrow("SELECT enabled,alerts,lang FROM groups WHERE chat_id=$1 FOR SHARE",chat_id)
         if not group or not group["enabled"]: return
-        profile=await c.fetchrow("SELECT photo_enabled,photo_epoch,photo_fingerprint,last_alert,last_photo_check FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE",chat_id,uid)
-        if not profile or not profile["photo_enabled"] or profile["photo_epoch"]!=epoch or profile["last_photo_check"]!=now:
+        profile=await c.fetchrow("SELECT active,photo_enabled,photo_epoch,photo_fingerprint,last_alert,last_photo_check FROM profiles WHERE chat_id=$1 AND user_id=$2 FOR UPDATE",chat_id,uid)
+        if not profile or not profile["active"] or not profile["photo_enabled"] or profile["photo_epoch"]!=epoch or profile["last_photo_check"]!=now:
             return
         old=profile["photo_fingerprint"]
         await c.execute("UPDATE profiles SET photo_fingerprint=$3 WHERE chat_id=$1 AND user_id=$2",chat_id,uid,fingerprint)
