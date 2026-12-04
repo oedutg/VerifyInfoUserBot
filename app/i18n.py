@@ -1,0 +1,45 @@
+MESSAGES = {
+    "pt": {
+        "help": "Verificação de perfis para grupos. /participar no grupo para aderir; /sair para excluir os dados daquele grupo. No privado: /historico, /exportar, /esquecer, /privacidade.",
+        "privacy": "Registramos nome, sobrenome e username apenas em grupos habilitados nos quais você aderiu. Alterações podem ser anunciadas no próprio grupo. Retenção: {days} dias; /sair no grupo ou /esquecer no privado exclui os dados.",
+        "admin": "Apenas administradores.", "usage": "Use /monitor on ou /monitor off.",
+        "enabled": "Verificação habilitada. Use /participar para aderir voluntariamente. /sair exclui seus dados deste grupo.",
+        "disabled": "Verificação desativada; dados do grupo excluídos.",
+        "inactive": "A verificação não está habilitada neste grupo.", "joined": "Participação ativada.",
+        "left": "Seus dados deste grupo foram excluídos.", "forgotten": "Seus registros foram excluídos de todos os grupos.",
+        "lang": "Idioma atualizado.", "lang_usage": "Use /lang pt, en ou es.",
+        "empty": "Nenhuma alteração registrada.", "private": "Use este comando no privado.",
+        "change": "Alteração de perfil", "first_name": "Nome", "last_name": "Sobrenome", "username": "Username",
+    },
+    "en": {
+        "help": "Group profile verification. /optin in a group to join; /optout to erase that group's data. In private: /history, /export, /forget, /privacy.",
+        "privacy": "We record name, surname and username only in enabled groups you opt into. Changes may be announced in that group. Retention: {days} days; /optout in a group or /forget in private erases data.",
+        "admin": "Administrators only.", "usage": "Use /monitor on or /monitor off.",
+        "enabled": "Verification enabled. Use /optin to participate voluntarily. /optout erases your data in this group.",
+        "disabled": "Verification disabled; group data erased.",
+        "inactive": "Verification is not enabled in this group.", "joined": "Participation enabled.",
+        "left": "Your data in this group has been erased.", "forgotten": "Your records have been erased from all groups.",
+        "lang": "Language updated.", "lang_usage": "Use /lang pt, en or es.",
+        "empty": "No changes recorded.", "private": "Use this command in private.",
+        "change": "Profile change", "first_name": "First name", "last_name": "Last name", "username": "Username",
+    },
+    "es": {
+        "help": "Verificación de perfiles en grupos. /optin para participar; /optout para borrar tus datos del grupo. En privado: /history, /export, /forget, /privacy.",
+        "privacy": "Registramos nombre, apellido y usuario solo en grupos habilitados en los que participas voluntariamente. Los cambios pueden anunciarse en el grupo. Retención: {days} días; /optout en el grupo o /forget en privado borra los datos.",
+        "admin": "Solo administradores.", "usage": "Usa /monitor on o /monitor off.",
+        "enabled": "Verificación habilitada. Usa /optin para participar voluntariamente. /optout borra tus datos del grupo.",
+        "disabled": "Verificación desactivada; datos del grupo borrados.",
+        "inactive": "La verificación no está habilitada en este grupo.", "joined": "Participación activada.",
+        "left": "Tus datos del grupo fueron borrados.", "forgotten": "Tus registros fueron borrados de todos los grupos.",
+        "lang": "Idioma actualizado.", "lang_usage": "Usa /lang pt, en o es.",
+        "empty": "No hay cambios registrados.", "private": "Usa este comando en privado.",
+        "change": "Cambio de perfil", "first_name": "Nombre", "last_name": "Apellido", "username": "Usuario",
+    }
+}
+
+def language(code):
+    candidate = (code or "en").lower().split("-")[0]
+    return candidate if candidate in MESSAGES else "en"
+
+def tr(lang, key, **kwargs):
+    return MESSAGES[language(lang)][key].format(**kwargs)
