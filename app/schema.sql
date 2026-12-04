@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS removal_requests (
     user_id bigint PRIMARY KEY,
     requested_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS admin_actions (
+    token text PRIMARY KEY,
+    admin_id bigint NOT NULL,
+    target_id bigint,
+    kind text NOT NULL CHECK (kind IN ('delete','expiry')),
+    expires_at timestamptz NOT NULL
+);

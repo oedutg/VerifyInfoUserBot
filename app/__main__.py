@@ -8,7 +8,7 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.client.telegram import TelegramAPIServer
 from aiogram.types import Update
 from .config import Config
-from .db import connect, clean
+from .db import connect
 from .handlers import router
 from .admin import router as admin_router
 
@@ -47,9 +47,10 @@ async def build(config):
     async def expire():
         while True:
             try:
-                await clean(pool,config.retention_days)
+                async with pool.acquire() as c:
+                    await c.execute("DELETE FROM admin_actions WHERE expires_at<=now()")
             except Exception:
-                log.exception("Retention cleanup failed")
+                log.exception("Expired confirmation cleanup failed")
             await asyncio.sleep(3600)
     async def lifecycle(application):
         task=asyncio.create_task(expire())

@@ -12,12 +12,6 @@ async def connect(config):
         raise
     return pool
 
-async def clean(pool, days):
-    cutoff = int(time.time()) - days * 86400
-    async with pool.acquire() as conn, conn.transaction():
-        await conn.execute("DELETE FROM changes WHERE observed_at < $1", cutoff)
-        await conn.execute("DELETE FROM profiles WHERE seen_at < $1", cutoff)
-
 def values(user):
     return (user.first_name or "", user.last_name or "", user.username or "")
 
