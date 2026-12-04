@@ -25,11 +25,11 @@ async def panel(pool,lang,days):
         row=await c.fetchrow("""SELECT
           (SELECT count(*) FROM groups) AS groups,
           (SELECT count(*) FROM groups WHERE enabled) AS enabled,
-          (SELECT count(DISTINCT user_id) FROM profiles) AS users,
+          (SELECT count(*) FROM (SELECT user_id FROM profiles UNION SELECT user_id FROM legacy_profiles) AS all_users) AS users,
           (SELECT count(*) FROM profiles WHERE active) AS active,
-          (SELECT count(*) FROM changes) AS changes,
+          (SELECT count(*) FROM own_history_records) AS changes,
           (SELECT count(*) FROM removal_requests) AS requests,
-          (SELECT count(*) FROM changes WHERE observed_at < $1) AS expired""",int(time.time())-days*86400)
+          (SELECT count(*) FROM own_history_records WHERE observed_at < $1) AS expired""",int(time.time())-days*86400)
     return tr(lang,"admin_panel",**dict(row)),keys((b(lang,"admin_records","adm:records"),),(b(lang,"admin_refresh","adm:home"),))
 
 async def pending(pool,lang,offset=0):
@@ -95,12 +95,16 @@ async def admin_callback(q,pool,config):
             elif action_row["kind"]=="expiry":
                 cutoff=int(time.time())-config.retention_days*86400
                 await c.execute("DELETE FROM changes WHERE observed_at < $1",cutoff)
+                await c.execute("DELETE FROM legacy_changes WHERE observed_at < $1",cutoff)
+                await c.execute("DELETE FROM legacy_profiles WHERE seen_at < $1 AND NOT EXISTS (SELECT 1 FROM legacy_changes WHERE legacy_changes.user_id=legacy_profiles.user_id)",cutoff)
                 await c.execute("DELETE FROM profiles WHERE active AND seen_at < $1 AND NOT EXISTS (SELECT 1 FROM changes WHERE changes.chat_id=profiles.chat_id AND changes.user_id=profiles.user_id)",cutoff)
                 text=tr(lang,"admin_expiry_done")
             else:
                 uid=action_row["target_id"]
                 await c.execute("SELECT pg_advisory_xact_lock($1)",uid)
                 await c.execute("INSERT INTO monitoring_exclusions(user_id) VALUES($1) ON CONFLICT DO NOTHING",uid)
+                await c.execute("DELETE FROM legacy_changes WHERE user_id=$1",uid)
+                await c.execute("DELETE FROM legacy_profiles WHERE user_id=$1",uid)
                 await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
                 await c.execute("DELETE FROM user_settings WHERE user_id=$1",uid)
                 await c.execute("DELETE FROM removal_requests WHERE user_id=$1",uid)
@@ -127,7 +131,9 @@ async def admin_callback(q,pool,config):
                 return
             recipient_lang=await c.fetchval("SELECT lang FROM user_settings WHERE user_id=$1",uid)
             await c.execute("INSERT INTO monitoring_exclusions(user_id) VALUES($1) ON CONFLICT DO NOTHING",uid)
-            await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
+            await c.execute("DELETE FROM legacy_changes WHERE user_id=$1",uid)
+                await c.execute("DELETE FROM legacy_profiles WHERE user_id=$1",uid)
+                await c.execute("DELETE FROM profiles WHERE user_id=$1",uid)
             await c.execute("DELETE FROM user_settings WHERE user_id=$1",uid)
             await c.execute("DELETE FROM removal_requests WHERE user_id=$1",uid)
         text=tr(lang,"admin_deleted")

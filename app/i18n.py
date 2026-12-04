@@ -3,7 +3,7 @@ MESSAGES = {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nFerramenta de moderação que acompanha alterações de nomes e usernames em grupos do Telegram.\n\nAdicione o bot a um grupo para iniciar a verificação automaticamente. Consulte seus registros no histórico pessoal.",
         "help": "📖 <b>Como funciona</b>\n\n1. Adicione o bot ao seu grupo.\n2. Permita que ele receba mensagens comuns.\n3. O bot registra o perfil visível na primeira mensagem e compara as informações recebidas depois.\n\nAs notificações aparecem no grupo onde a alteração foi observada. Não é necessário enviar comandos para iniciar.",
         "group_help": "🛡 <b>VerifyInfoUserBot</b>\n\nA verificação funciona automaticamente neste grupo, após o aviso de monitoramento. As alterações são observadas a partir das mensagens recebidas.\n\nAdministradores podem ajustar o idioma em /settings.",
-        "privacy": "🔐 <b>Privacidade e dados</b>\n\nO bot registra nome, sobrenome e username visíveis nas mensagens recebidas em grupos com aviso de monitoramento. Os históricos ficam separados por grupo. O histórico pessoal é acessível somente ao titular; avisos são publicados no grupo de origem.\n\nNão armazenamos o conteúdo das mensagens nem imagens. A revisão de registros antigos ocorre após {days} dias, pelo responsável.\n\nPara questões sobre seus dados, inclusive exclusão ou oposição ao tratamento, contate o responsável pelo bot pelo suporte ou pela administração do grupo. A verificação de foto previamente autorizada pode registrar somente a mudança observada, sem salvar imagens.",
+        "privacy": "🔐 <b>Privacidade e dados</b>\n\nO bot registra nome, sobrenome e username visíveis nas mensagens recebidas em grupos com aviso de monitoramento. Os históricos ficam separados por grupo. O histórico pessoal é acessível somente ao titular; avisos são publicados no grupo de origem.\n\nNão armazenamos o conteúdo das mensagens nem imagens. A revisão de registros antigos ocorre após {days} dias, pelo responsável.\n\nPara questões sobre seus dados, inclusive exclusão ou oposição ao tratamento, contate o responsável pelo bot pelo suporte ou pela administração do grupo. A verificação de foto previamente autorizada pode registrar somente a mudança observada, sem salvar imagens.\n\nRegistros importados do sistema anterior ficam separados, sem grupo de origem e disponíveis apenas ao titular.",
         "admin": "⛔ Esta configuração é exclusiva dos administradores do grupo.",
         "lang": "✅ Idioma atualizado com sucesso.",
         "empty": "📭 Nenhuma alteração registrada até o momento.",
@@ -71,13 +71,15 @@ MESSAGES = {
         "alert_after": "Atual:",
         "alert_photo_updated": "A foto de perfil foi alterada.",
         "alert_photo_hidden": "A foto de perfil deixou de estar visível para o bot.",
-        "alert_photo_visible": "Uma foto de perfil voltou a ficar visível para o bot."
+        "alert_photo_visible": "Uma foto de perfil voltou a ficar visível para o bot.",
+        "legacy_label": "Legado",
+        "legacy_snapshot": "Perfil do arquivo antigo (sem grupo de origem)"
     },
     "en": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nA moderation tool that observes name and username changes in Telegram groups.\n\nAdd the bot to a group to start automatically. View your records in your personal history.",
         "help": "📖 <b>How it works</b>\n\n1. Add the bot to your group.\n2. Allow it to receive regular messages.\n3. The bot records the visible profile on the first message and compares subsequent observations.\n\nAlerts appear in the group where a change was observed. No activation command is required.",
         "group_help": "🛡 <b>VerifyInfoUserBot</b>\n\nVerification works automatically in this group after the monitoring notice. Changes are observed through incoming messages.\n\nAdmins can change the language in /settings.",
-        "privacy": "🔐 <b>Privacy and data</b>\n\nThe bot records names and usernames visible in incoming messages in groups with a monitoring notice. Histories are separated by group. Personal history is available only to its owner; alerts appear in the originating group.\n\nWe do not store message contents or images. The operator reviews old records after {days} days.\n\nFor data questions, including deletion or objections to processing, contact the operator via support or the group administration. Previously authorized photo checks may record only the observed change, without storing images.",
+        "privacy": "🔐 <b>Privacy and data</b>\n\nThe bot records names and usernames visible in incoming messages in groups with a monitoring notice. Histories are separated by group. Personal history is available only to its owner; alerts appear in the originating group.\n\nWe do not store message contents or images. The operator reviews old records after {days} days.\n\nFor data questions, including deletion or objections to processing, contact the operator via support or the group administration. Previously authorized photo checks may record only the observed change, without storing images.\n\nImported records from the previous system are separate, have no originating group and are available only to their owner.",
         "admin": "⛔ Only group administrators can change these settings.",
         "lang": "✅ Language updated successfully.",
         "empty": "📭 No changes recorded yet.",
@@ -145,13 +147,15 @@ MESSAGES = {
         "alert_after": "Current:",
         "alert_photo_updated": "The profile photo has changed.",
         "alert_photo_hidden": "The profile photo is no longer visible to the bot.",
-        "alert_photo_visible": "A profile photo is visible to the bot again."
+        "alert_photo_visible": "A profile photo is visible to the bot again.",
+        "legacy_label": "Legacy",
+        "legacy_snapshot": "Archived profile (no originating group)"
     },
     "es": {
         "home": "🛡 <b>VerifyInfoUserBot</b>\n\nHerramienta de moderación que observa cambios de nombres y usuarios en grupos de Telegram.\n\nAñade el bot a un grupo para iniciar automáticamente. Consulta tus registros en tu historial personal.",
         "help": "📖 <b>Cómo funciona</b>\n\n1. Añade el bot al grupo.\n2. Permite que reciba mensajes normales.\n3. El bot registra el perfil visible en el primer mensaje y compara las observaciones posteriores.\n\nLos avisos aparecen en el grupo donde se observó el cambio. No necesitas un comando de activación.",
         "group_help": "🛡 <b>VerifyInfoUserBot</b>\n\nLa verificación funciona automáticamente después del aviso de seguimiento. Los cambios se observan mediante mensajes recibidos.\n\nLos administradores pueden cambiar el idioma en /settings.",
-        "privacy": "🔐 <b>Privacidad y datos</b>\n\nEl bot registra nombres y usuarios visibles en mensajes recibidos en grupos con aviso de seguimiento. Los historiales se separan por grupo. Solo el titular puede consultar su historial; los avisos aparecen en el grupo de origen.\n\nNo guardamos contenido de mensajes ni imágenes. El responsable revisa registros antiguos después de {days} días.\n\nPara consultas sobre tus datos, incluida la supresión u oposición al tratamiento, contacta al responsable por soporte o la administración del grupo. La verificación de foto previamente autorizada puede registrar solo el cambio observado, sin guardar imágenes.",
+        "privacy": "🔐 <b>Privacidad y datos</b>\n\nEl bot registra nombres y usuarios visibles en mensajes recibidos en grupos con aviso de seguimiento. Los historiales se separan por grupo. Solo el titular puede consultar su historial; los avisos aparecen en el grupo de origen.\n\nNo guardamos contenido de mensajes ni imágenes. El responsable revisa registros antiguos después de {days} días.\n\nPara consultas sobre tus datos, incluida la supresión u oposición al tratamiento, contacta al responsable por soporte o la administración del grupo. La verificación de foto previamente autorizada puede registrar solo el cambio observado, sin guardar imágenes.\n\nLos registros importados del sistema anterior se mantienen separados, sin grupo de origen y solo están disponibles para su titular.",
         "admin": "⛔ Solo los administradores del grupo pueden cambiar estos ajustes.",
         "lang": "✅ Idioma actualizado correctamente.",
         "empty": "📭 Aún no se han registrado cambios.",
@@ -219,7 +223,9 @@ MESSAGES = {
         "alert_after": "Actual:",
         "alert_photo_updated": "La foto de perfil ha cambiado.",
         "alert_photo_hidden": "La foto de perfil ya no es visible para el bot.",
-        "alert_photo_visible": "Una foto de perfil vuelve a ser visible para el bot."
+        "alert_photo_visible": "Una foto de perfil vuelve a ser visible para el bot.",
+        "legacy_label": "Legado",
+        "legacy_snapshot": "Perfil archivado (sin grupo de origen)"
     }
 }
 

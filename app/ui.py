@@ -43,19 +43,20 @@ def home(lang,username):
 
 def history_line(lang,r):
     date=datetime.fromtimestamp(r["observed_at"],timezone.utc).strftime("%d/%m/%Y, %H:%M:%S UTC")
-    return (f"▫️ <b>{escape(tr(lang,r['field']))}</b> · {date}\n"
+    return (f"▫️ <b>{escape(tr(lang,r['field']))}</b> · {date}{(' · '+tr(lang,'legacy_label')) if r['legacy'] else ''}\n"
             f"⬅️ <b>{tr(lang,'before')}:</b> {escape(display_value(lang,r['field'],r['before_value']))}\n"
             f"➡️ <b>{tr(lang,'after')}:</b> {escape(display_value(lang,r['field'],r['after_value']))}")
 
 async def page(pool, uid, lang, number):
     number=max(0,min(number,10000))
     async with pool.acquire() as c:
-        rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT $2 OFFSET $3",uid,PAGE_SIZE+1,number*PAGE_SIZE)
+        rows=await c.fetch("SELECT field,before_value,after_value,observed_at,legacy FROM own_history_records WHERE user_id=$1 ORDER BY observed_at DESC,legacy,id DESC LIMIT $2 OFFSET $3",uid,PAGE_SIZE+1,number*PAGE_SIZE)
+        snapshot=await c.fetchval("SELECT EXISTS(SELECT 1 FROM legacy_profiles WHERE user_id=$1)",uid)
     nav=[]
     if number: nav.append(button(lang,"prev",f"ui:h:{number-1}"))
     if len(rows)>PAGE_SIZE: nav.append(button(lang,"next",f"ui:h:{number+1}"))
     keys=[tuple(nav)] if nav else []
-    if rows: keys.append((button(lang,"export_button","ui:export"),))
+    if rows or snapshot: keys.append((button(lang,"export_button","ui:export"),))
     keys.append((button(lang,"home_button","ui:home"),))
     title=f"<b>{tr(lang,'history_title')}</b>\n{tr(lang,'page',page=number+1)}"
     text=title+"\n\n"+("\n\n".join(history_line(lang,r) for r in rows[:PAGE_SIZE]) if rows else tr(lang,"empty"))
@@ -63,7 +64,10 @@ async def page(pool, uid, lang, number):
 
 async def export_history(pool,uid,lang):
     async with pool.acquire() as c:
-        rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT 5000",uid)
-    if not rows: return None
+        rows=await c.fetch("SELECT field,before_value,after_value,observed_at,legacy FROM own_history_records WHERE user_id=$1 ORDER BY observed_at DESC,legacy,id DESC LIMIT 5000",uid)
+        snapshot=await c.fetchrow("SELECT first_name,last_name,username,seen_at FROM legacy_profiles WHERE user_id=$1",uid)
+    if not rows and not snapshot: return None
     blocks=[f"{tr(lang,r['field'])} · {datetime.fromtimestamp(r['observed_at'],timezone.utc):%Y-%m-%d %H:%M UTC}\n{tr(lang,'before')}: {display_value(lang,r['field'],r['before_value'])}\n{tr(lang,'after')}: {display_value(lang,r['field'],r['after_value'])}" for r in rows]
+    if snapshot:
+        blocks.insert(0,tr(lang,"legacy_snapshot")+"\n"+"\n".join(f"{tr(lang,k)}: {snapshot[k] or '—'}" for k in ("first_name","last_name","username")))
     return BufferedInputFile("\n\n".join(blocks).encode(),filename="history.txt")

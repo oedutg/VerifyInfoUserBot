@@ -24,7 +24,7 @@ async def build_mini(config):
         except (ValueError,KeyError,TypeError,AttributeError):
             raise web.HTTPUnauthorized()
         async with pool.acquire() as c:
-            rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM changes WHERE user_id=$1 ORDER BY observed_at DESC,id DESC LIMIT 51 OFFSET $2",uid,offset)
+            rows=await c.fetch("SELECT field,before_value,after_value,observed_at FROM own_history_records WHERE user_id=$1 ORDER BY observed_at DESC,legacy,id DESC LIMIT 51 OFFSET $2",uid,offset)
         return web.json_response({"rows":[dict(r) for r in rows[:50]],"more":len(rows)>50},headers={"Cache-Control":"no-store"})
     app.router.add_get("/",index)
     app.router.add_post("/api/history",own_history)

@@ -58,10 +58,14 @@ python -m compileall -q app tests
 python -m unittest discover -s tests -v
 ```
 
-A retenção é revisada pelo operador em /admin conforme RETENTION_DAYS, sem exclusão automática dos históricos. O operador deve tratar solicitações de privacidade adequadamente e manter backups privados. O importador do Serverless, supervisão dos processos, testes de integração e fila persistente de alertas permanecem pendentes. O histórico legado não contém identificação de grupo e não deve ser atribuído a grupos arbitrários.
+A retenção é revisada pelo operador em /admin conforme RETENTION_DAYS, sem exclusão automática dos históricos. O operador deve tratar solicitações de privacidade adequadamente e manter backups privados. A supervisão dos processos, testes de integração e fila persistente de alertas permanecem pendentes. O histórico legado não contém identificação de grupo e não deve ser atribuído a grupos arbitrários.
 
 Licença MIT.
 
 ## Canal de informações (Force Sub)
 
 Configure FORCE_SUB_CHANNEL com @username público ou ID numérico -100...; para um canal privado, configure FORCE_SUB_URL com o convite https://t.me/+... . Adicione o bot como administrador do canal. Sem FORCE_SUB_CHANNEL, o recurso fica desabilitado. O /start e a navegação para o menu principal consultam getChatMember e oferecem os botões de inscrição e verificação. Não há armazenamento de lista de inscritos; a inscrição é consultada novamente a cada entrada no menu. Falhas de API não são interpretadas como ausência de inscrição. O /admin, o monitoramento de grupos, as informações de privacidade, o idioma e a consulta/exportação dos próprios dados continuam acessíveis, incluindo o acesso direto à Mini App já autenticada. Isso evita condicionar direitos sobre dados à inscrição em um canal. O botão da Mini App no menu principal só é exibido após liberação do menu.
+
+## Importação Serverless
+
+Com os três JSONs privados fora do repositório, execute `python -m app.legacy_import /root/SangMata-Backup` para validar, e repita com `--apply` após backup do PostgreSQL. A importação é única e transacional, preserva preferências existentes e exclusões, guarda perfis e históricos legados separadamente sem grupo de origem e sem identificadores de fotos. Grupos importados não são ativados até nova observação com aviso. Nenhuma mensagem é enviada pelo importador. O arquivo antigo deve permanecer protegido. O histórico privado inclui o legado e a exclusão administrativa e revisão de retenção também o abrangem.

@@ -73,3 +73,30 @@ CREATE TABLE IF NOT EXISTS monitoring_exclusions (
 );
 
 INSERT INTO monitoring_exclusions(user_id) SELECT user_id FROM removal_requests ON CONFLICT DO NOTHING;
+
+-- Serverless archive: no group provenance exists, so never seed live profiles.
+CREATE TABLE IF NOT EXISTS legacy_profiles (
+    user_id bigint PRIMARY KEY,
+    first_name text NOT NULL,
+    last_name text NOT NULL,
+    username text NOT NULL,
+    seen_at bigint NOT NULL
+);
+CREATE TABLE IF NOT EXISTS legacy_changes (
+    id bigint PRIMARY KEY,
+    user_id bigint NOT NULL,
+    field text NOT NULL CHECK (field IN ('first_name','last_name','username','photo')),
+    before_value text NOT NULL,
+    after_value text NOT NULL,
+    observed_at bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS legacy_changes_owner ON legacy_changes(user_id,observed_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS legacy_changes_expiry ON legacy_changes(observed_at);
+CREATE TABLE IF NOT EXISTS completed_migrations (
+    name text PRIMARY KEY,
+    completed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE OR REPLACE VIEW own_history_records AS
+    SELECT id,user_id,field,before_value,after_value,observed_at,false AS legacy FROM changes
+    UNION ALL
+    SELECT id,user_id,field,before_value,after_value,observed_at,true AS legacy FROM legacy_changes;
