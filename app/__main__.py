@@ -9,7 +9,7 @@ from aiogram.client.telegram import TelegramAPIServer
 from aiogram.types import Update
 from .config import Config
 from .db import connect
-from .handlers import router
+from .handlers import router, group_activation
 from .admin import router as admin_router
 from .ping import router as ping_router
 from .outbox import worker as delivery_worker
@@ -31,6 +31,7 @@ async def build(config):
     pool=await connect(config)
     bot=bot_for(config)
     dp=Dispatcher()
+    dp.message.outer_middleware(group_activation)
     dp.include_router(admin_router)
     dp.include_router(ping_router)
     dp.include_router(features_router)

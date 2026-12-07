@@ -1,4 +1,5 @@
 import time
+import asyncio
 import logging
 from aiogram import Router, F
 from aiogram.filters import Command, CommandStart
@@ -51,7 +52,14 @@ def languages(lang,group_mode=False):
     rows.append((button(lang,"home_button","grp:home" if group_mode else "ui:home"),))
     return kb(*rows)
 
+# Serialize notice delivery across concurrent webhook updates in this process.
+_NOTICE_LOCKS=tuple(asyncio.Lock() for _ in range(128))
+
 async def group_notice(pool,bot,cid,lang):
+    async with _NOTICE_LOCKS[cid % len(_NOTICE_LOCKS)]:
+        await _send_group_notice(pool,bot,cid,lang)
+
+async def _send_group_notice(pool,bot,cid,lang):
     # One worker claims a notice; failed sends are retried at most once a minute.
     async with pool.acquire() as c:
         row=await c.fetchrow("""UPDATE groups SET notice_attempt_at=$2
@@ -76,6 +84,13 @@ async def ensure_group(pool,bot,cid,lang):
         # Existing installations may contain old disabled rows from the manual-activation era.
         await c.execute("UPDATE groups SET enabled=true WHERE chat_id=$1 AND NOT enabled AND membership_update=0",cid)
     await group_notice(pool,bot,cid,lang)
+
+async def group_activation(handler,event,data):
+    # Group discovery is independent of profile tracking and command routing.
+    if event.chat.type in {"group","supergroup"}:
+        lang=language(getattr(event.from_user,"language_code",None))
+        await ensure_group(data["pool"],data["bot"],event.chat.id,lang)
+    return await handler(event,data)
 
 async def render_group(pool,cid,lang):
     async with pool.acquire() as c:
@@ -250,6 +265,6 @@ async def membership(event,pool,event_update,bot):
 async def tracker(m,pool,event_update,bot):
     if not usable(m): return
     if m.text and m.text.startswith("/"): return
-    await ensure_group(pool,bot,m.chat.id,language(m.from_user.language_code))
+    # The dispatcher activation middleware runs before this handler.
     await observe(pool,m.chat.id,m.from_user,event_update.update_id,int(m.date.timestamp()))
     await check_photo(pool,bot,m.chat.id,m.from_user.id)
